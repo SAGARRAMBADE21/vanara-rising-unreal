@@ -1,6 +1,6 @@
 # Vanara Rising, in Unreal Engine 5.9
 
-A new start of the game about Hanuman and the rise of the Vanara army, from the Kishkindha Kand. It takes nothing from the earlier Godot version, which stays in the branch `main`.
+A new start of the game about Hanuman and the rise of the Vanara army, from the Kishkindha Kand. It takes nothing from the earlier Godot version, which has its own repo: [vanara-rising](https://github.com/SAGARRAMBADE21/vanara-rising).
 
 First goal: **one real-looking valley that you can walk through.** Nothing else is built before that looks right.
 
