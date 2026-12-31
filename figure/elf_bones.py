@@ -8,12 +8,14 @@ Reads (none of it in git):
   ../sources/elf/elf_light.npz         the same with 300,000 faces
   ../sources/elf/elf_rigged_tripo.glb  Tripo's skeleton, made on a copy without the train (20 credits, do not order it again)
   ../sources/elf/tex0.jpeg, tex1.jpeg, tex2.png   colour, roughness, relief
+  ../sources/elf/face.npz, face_*, skin_color.png   her face, from the owner's bust "ethereal elf girl"; made by the
+                                       scripts in ../sources/elf/girl. "gone" names the faces of the old blank head
   Saved/elf/mannequin.json             the plain figure's bones, from figure/elf_poses.py
   meshoptimizer.dll                    from Blender's folder, unpacks Tripo's file
 
 What it does: takes Tripo's joints and weights, puts the finger bones where the fingers are, makes both legs and
 both arms equally long, sets the feet flat, stands her in the plain figure's rest pose and hangs the train on
-8 chains of 4 bones from the hips. All places inside are Unreal's: centimetres, she looks along +y, her left is +x."""
+8 chains of 4 bones from the hips. The face hangs on the head, the new neck goes over from her own neck to the head. All places inside are Unreal's: centimetres, she looks along +y, her left is +x."""
 import ctypes
 import io
 import json
@@ -46,6 +48,7 @@ FINGERS = {                               # measured on the mesh: x, height, z o
     "ring_l": [(.281, .525, .138), (.310, .488, .152), (.313, .476, .154), (.313, .468, .154)],
     "pinky_l": [(.280, .525, .133), (.309, .491, .142), (.313, .479, .145), (.313, .472, .146)],
     "thumb_l": [(.273, .508, .155), (.277, .496, .160), (.280, .485, .164)]}
+CHEST = dict(more=3.0, at=[(12.3, 36.5, 127), (22.5, 36.5, 127)], fade=(6.0, 10.0, 5.5))      # cm: how much fuller than in the model, where, and how softly it ends
 TRAIN_TURN = np.radians([-112, -82, -52, -22, 10, 44, 78, 110])      # directions of the chains: 0 is behind her, + is her left
 TRAIN_HIGH = np.array([.42, .31, .20, .10, .012]) * TALL             # heights of the joints; the last one is only the end
 TRAIN_TOP, TRAIN_FREE = .405 * TALL, .33 * TALL                      # between these the cloth changes from the skirt to the chains
@@ -316,6 +319,10 @@ def hang_train(points, normals, weights, train, rest, bring, joints, names):
 # --- writing -----------------------------------------------------------------------------------------------------
 
 def picture(name):
+    if name is None:                      # the closing skin has no roughness or relief of its own: even and matt
+        out = io.BytesIO()
+        Image.new("RGB", (8, 8), (255, 158, 0)).save(out, "PNG")
+        return out.getvalue()
     if name != "tex1.jpeg":
         return (SOURCE / name).read_bytes()
     red, rough, metal = Image.open(SOURCE / name).convert("RGB").split()
@@ -325,46 +332,93 @@ def picture(name):
     return out.getvalue()
 
 
-def write(file, points, normals, uv, faces, weights, rest, names, parent):
-    """A GLB; Unreal swaps y and z when it reads one, so they are swapped here first."""
+def write(file, parts, rest, names, parent):
+    """A GLB; Unreal swaps y and z when it reads one, so they are swapped here first.
+    A part is (material, its pictures, points, normals, uv, faces, weights)."""
     swap = np.eye(4)[[0, 2, 1, 3]]
     bones = swap @ rest @ swap
     bones[:, :3, 3] /= 100
     back = np.linalg.inv(bones)
-    joint = np.argsort(-weights, 1)[:, :4]
-    share = np.take_along_axis(weights, joint, 1)
-    share = np.round(share / share.sum(1, keepdims=True) * 65535).astype(int)
-    share[:, 0] += 65535 - share.sum(1)
-    normals = normals / (np.linalg.norm(normals, axis=1)[:, None] + 1e-9)
-    p = (points[:, [0, 2, 1]] / 100).astype("<f4")
     nodes = []
     for i, n in enumerate(names):
         m = bones[i] if parent[i] < 0 else back[parent[i]] @ bones[i]
         kids = [int(c) for c in np.where(parent == i)[0]]
         nodes.append(dict(name=n, translation=m[:3, 3].tolist(), rotation=quaternion(m[:3, :3]).tolist(), **(dict(children=kids) if kids else {})))
     nodes.append(dict(name="Elf", mesh=0, skin=0))
-    pictures = [("ElfColor", "tex0.jpeg"), ("ElfRough", "tex1.jpeg"), ("ElfNormal", "tex2.png")]
-    parts = [p.tobytes(), normals[:, [0, 2, 1]].astype("<f4").tobytes(), uv.astype("<f4").tobytes(), joint.astype("u1").tobytes(), share.astype("<u2").tobytes(),
-             faces.astype("<u4").tobytes(), back.transpose(0, 2, 1).astype("<f4").tobytes(), *[picture(f) for _, f in pictures]]
-    views, blob = [], b""
-    for i, part in enumerate(parts):
-        views.append(dict(buffer=0, byteOffset=len(blob), byteLength=len(part), **(dict(target=34962 if i < 5 else 34963) if i < 6 else {})))
-        blob += part + b"\0" * (-len(part) % 4)
-    row = lambda v, kind, n, shape, **more: dict(bufferView=v, componentType=kind, count=n, type=shape, **more)
-    n, root = len(p), names.index("root")
+    views, blob, rows, images, materials, pieces = [], bytearray(), [], [], [], []
+
+    def add(data, target=None):
+        views.append(dict(buffer=0, byteOffset=len(blob), byteLength=len(data), **(dict(target=target) if target else {})))
+        blob.extend(data + b"\0" * (-len(data) % 4))
+        return len(views) - 1
+
+    def row(data, kind, n, shape, target=None, **more):
+        rows.append(dict(bufferView=add(data, target), componentType=kind, count=n, type=shape, **more))
+        return len(rows) - 1
+
+    def image(name, source):
+        kind = "png" if source is None else {"jpg": "jpeg"}.get(source.split(".")[1], source.split(".")[1])
+        images.append(dict(name=name, bufferView=add(picture(source)), mimeType="image/" + kind))
+        return dict(index=len(images) - 1)
+
+    for material, pictures, points, normals, uv, faces, weights in parts:
+        joint = np.argsort(-weights, 1)[:, :4]
+        share = np.take_along_axis(weights, joint, 1)
+        share = np.round(share / share.sum(1, keepdims=True) * 65535).astype(int)
+        share[:, 0] += 65535 - share.sum(1)
+        normals = normals / (np.linalg.norm(normals, axis=1)[:, None] + 1e-9)
+        p, n = (points[:, [0, 2, 1]] / 100).astype("<f4"), len(points)
+        has = dict(POSITION=row(p.tobytes(), 5126, n, "VEC3", 34962, min=p.min(0).tolist(), max=p.max(0).tolist()),
+                   NORMAL=row(normals[:, [0, 2, 1]].astype("<f4").tobytes(), 5126, n, "VEC3", 34962),
+                   TEXCOORD_0=row(uv.astype("<f4").tobytes(), 5126, n, "VEC2", 34962),
+                   JOINTS_0=row(joint.astype("u1").tobytes(), 5121, n, "VEC4", 34962),
+                   WEIGHTS_0=row(share.astype("<u2").tobytes(), 5123, n, "VEC4", 34962, normalized=True))
+        pieces.append(dict(attributes=has, indices=row(faces.astype("<u4").tobytes(), 5125, faces.size, "SCALAR", 34963), material=len(materials)))
+        look = dict(baseColorTexture=image(material + "Color", pictures[0]), metallicRoughnessTexture=image(material + "Rough", pictures[1]))
+        materials.append(dict(name=material, pbrMetallicRoughness=look, **(dict(normalTexture=image(material + "Normal", pictures[2])) if pictures[2] else {})))
+    root = names.index("root")
+    held = row(back.transpose(0, 2, 1).astype("<f4").tobytes(), 5126, len(names), "MAT4")
     g = dict(asset=dict(version="2.0"), scene=0, scenes=[dict(nodes=[root, len(names)])], nodes=nodes,
-             skins=[dict(joints=list(range(len(names))), inverseBindMatrices=6, skeleton=root)],
-             meshes=[dict(name="Elf", primitives=[dict(attributes=dict(POSITION=0, NORMAL=1, TEXCOORD_0=2, JOINTS_0=3, WEIGHTS_0=4), indices=5, material=0)])],
-             materials=[dict(name="Elf", pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=1)), normalTexture=dict(index=2))],
-             textures=[dict(source=i) for i in (0, 1, 2)],
-             images=[dict(name=name, bufferView=7 + i, mimeType="image/" + f.split(".")[1]) for i, (name, f) in enumerate(pictures)],
-             accessors=[row(0, 5126, n, "VEC3", min=p.min(0).tolist(), max=p.max(0).tolist()), row(1, 5126, n, "VEC3"), row(2, 5126, n, "VEC2"),
-                        row(3, 5121, n, "VEC4"), row(4, 5123, n, "VEC4", normalized=True), row(5, 5125, faces.size, "SCALAR"), row(6, 5126, len(names), "MAT4")],
-             bufferViews=views, buffers=[dict(byteLength=len(blob))])
+             skins=[dict(joints=list(range(len(names))), inverseBindMatrices=held, skeleton=root)], meshes=[dict(name="Elf", primitives=pieces)],
+             materials=materials, textures=[dict(source=i) for i in range(len(images))], images=images, accessors=rows, bufferViews=views,
+             buffers=[dict(byteLength=len(blob))])
     text = json.dumps(g).encode()
     text += b" " * (-len(text) % 4)
     file.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(blob)) + struct.pack("<I4s", len(text), b"JSON") + text
-                     + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
+                     + struct.pack("<I4s", len(blob), b"BIN\0") + bytes(blob))
+
+
+def fuller_chest(points, normals, weights, names):
+    """The owner wanted the chest a little fuller. The front of the bodice moves outward as one piece, leaves and all, so that
+    nothing cuts through anything else. What hangs on the arms, the neck or the head stays where it is."""
+    trunk = np.clip(weights[:, [names.index(f"spine_0{i}") for i in (2, 3, 4, 5)]].sum(1), 0, 1)
+    way = unit(np.array([0, 1, .08]))
+
+    def far(p):
+        return CHEST["more"] * trunk * np.max([np.exp(-(((p - np.array(m)) / CHEST["fade"]) ** 2).sum(1)) for m in CHEST["at"]], 0)
+    here, step = far(points), .1
+    slope = np.stack([(far(points + step * a) - here) / step for a in np.eye(3)], 1)
+    turned = normals - slope * (normals @ way / (1 + slope @ way))[:, None]                 # the surface looks another way too
+    return points + here[:, None] * way, turned / (np.linalg.norm(turned, axis=1)[:, None] + 1e-9), here
+
+
+def put_on_face(face, own_neck, weights, bones, names):
+    """The face with eyes and lashes, and the skin that closes it, in the rest pose. Everything hangs on the head;
+    the neck takes the weights of the old neck at the collar and changes to the head on its way up."""
+    out = []
+    tree = cKDTree(own_neck)
+    for part in ("face", "skin"):
+        p, n, on = (face[f"{part}_{k}"].astype("f8") for k in ("P", "N", "head"))
+        w = np.zeros((len(p), weights.shape[1]))
+        low = on < 1
+        if low.any():
+            far, near = tree.query(p[low], k=12)
+            share = 1 / (far + 1e-4) ** 2
+            w[low] = np.einsum("vk,vkb->vb", share / share.sum(1, keepdims=True), weights[near]) * (1 - on[low])[:, None]
+        w[:, names.index("head")] += on
+        points, turn = carry(w, bones, unreal(p))
+        out.append((points, np.einsum("vij,vj->vi", turn, n[:, [0, 2, 1]]), face[f"{part}_U"], face[f"{part}_I"], w))
+    return out
 
 
 def main():
@@ -373,10 +427,23 @@ def main():
     mesh = {k: mesh[k] for k in mesh.files}
     rest, bring, x = make_bones(joints, names, parent)
     weights = take_weights(mesh["P"], mesh["N"], there, copy_faces, joint, share, len(names))
-    points, normals, weights, new, places, above = hang_train(unreal(mesh["P"]), mesh["N"][:, [0, 2, 1]], weights, mesh["train"], rest, bring, x, names)
+    parts = []
+    if "light" not in sys.argv:                          # the face was fitted to the full surface
+        face = np.load(SOURCE / "face.npz")
+        old = np.unique(mesh["I"][face["gone"]])         # her old neck and head say how the new neck moves
+        parts = put_on_face(face, mesh["P"][old], weights[old], rest @ bring, names)
+        mesh["I"] = mesh["I"][~face["gone"]]
+    points, normals, more = fuller_chest(unreal(mesh["P"]), mesh["N"][:, [0, 2, 1]].astype("f8"), weights, names)
+    print(f"chest: {(more > .1).sum()} points moved, at most {more.max():.1f} cm")
+    points, normals, weights, new, places, above = hang_train(points, normals, weights, mesh["train"], rest, bring, x, names)
     names, parent, rest = names + new, np.r_[parent, above], np.concatenate([rest, places])
-    write(SOURCE / "elf_bones.glb", points, normals, mesh["U"], mesh["I"], weights, rest, names, parent)
-    print(f"{len(names)} bones, {len(mesh['I'])} faces, {points[:, 2].max():.1f} cm tall, lowest point {points[:, 2].min():.1f} cm")
+    used, faces = np.unique(mesh["I"], return_inverse=True)
+    whole = [("Elf", ("tex0.jpeg", "tex1.jpeg", "tex2.png"), points[used], normals[used], mesh["U"][used], faces.reshape(-1, 3), weights[used])]
+    looks = [("ElfFace", ("face_color.jpg", "face_rough.jpg", "face_normal.png")), ("ElfSkin", ("skin_color.png", None, None))]
+    for look, (p, n, uv, i, w) in zip(looks, parts):
+        whole.append((*look, p, n, uv, i, np.hstack([w, np.zeros((len(w), len(new)))])))
+    write(SOURCE / "elf_bones.glb", whole, rest, names, parent)
+    print(f"{len(names)} bones, {sum(len(p[5]) for p in whole)} faces, {points[:, 2].max():.1f} cm tall, lowest point {points[:, 2].min():.1f} cm")
 
 
 if __name__ == "__main__":

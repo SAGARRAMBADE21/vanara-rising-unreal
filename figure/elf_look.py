@@ -5,7 +5,8 @@
 Uses a camera of its own that is removed again. Changes and saves nothing."""
 import unreal
 
-VIEWS = {"front": (0, 520, 100, -90), "side": (520, 0, 100, 180), "back": (300, -430, 100, 125)}       # x, y, z, direction: around each figure
+VIEWS = {"front": (0, 520, 100, -90), "side": (520, 0, 100, 180), "back": (300, -430, 100, 125),
+         "face": (0, 135, 152, -90), "face_left": (85, 105, 152, -129), "face_right": (-85, 105, 152, -51)}       # x, y, z, direction: around each figure
 SIZE = 900
 
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)

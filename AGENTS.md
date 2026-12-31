@@ -30,8 +30,9 @@ These are decisions. Do not change them without asking.
 
 **The game**
 - It is an exploration game in third person. Never switch to first person.
-- Unreal's plain figure stays. Do not build characters unless asked. `figure/hanuman/` and `figure/characters/` are stopped trials.
-- No animals or other creatures unless asked.
+- The player is the elf since 31 December (`figure/elf_play.py`; `plain` brings Unreal's plain figure back). Her hair, wreath and dress stay as they are. Do not build other characters unless asked. `figure/hanuman/` and `figure/characters/` are stopped trials.
+- The mouse goes around her, so that she can be seen from the front; she turns to where she walks.
+- No animals or other creatures unless asked. Asked for on 31 December: the unicorn from the owner's file, on which the elf travels.
 - Never change the land of the valley (`Land` in the level `Valley`). New land joins it from outside, as the valley mouth does (`mouth/`), and new things get names, folders and copies of their own.
 - Before building new land: research, a blueprint, scanned assets, then one small spot. Wait for the owner's yes before going on. `Corner` was such a spot; the owner liked it on 31 December and wanted it in the valley.
 - Nothing is copied from the trailer that gave the idea: no footage, images or music.

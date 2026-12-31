@@ -43,13 +43,13 @@ measured heights, scans ──> Python scripts ──> small data files (JSON, P
 | `mouth/` | joins the spot to the valley's east edge: the land between, more boulders and plants, river, backdrop with a hole |
 | `sky/` | the five skies |
 | `check/` | tests in the running game |
-| `figure/` | `swim.py` makes the swimming strokes. `elf_poses.py`, `elf_bones.py`, `elf.py`, `elf_look.py` (in this order) give the elf her skeleton, bring her into Unreal and take pictures; `bridge.py` opens her stage. She is not in the game. `hanuman/` and `characters/` are stopped trials, not used |
+| `figure/` | `swim.py` makes the swimming strokes. `elf_poses.py`, `elf_bones.py`, `elf.py`, `elf_look.py` (in this order) give the elf her skeleton, face and neck, bring her into Unreal and take pictures; `bridge.py` opens her stage; `elf_play.py` makes her the player, or the plain figure again. `hanuman/` and `characters/` are stopped trials, not used |
 | `review/` | plan, blueprint, list of asset sources, pictures |
 | `Config/` | project settings: graphics memory limits, start level, default quality |
 | `Content/` (not in git, 5.3 GB) | Unreal assets, see below |
 | `Saved/` (not in git) | Unreal's logs, screenshots and saves, and the scripts' intermediate files |
 
-In `Content/`, made by our scripts: `Maps`, `__ExternalActors__` (the actors of `Valley`), `Ground`, `Far`, `Water`, `Snow`, `Physics`, `Swim`, `Corner`, `Mouth`, `Sky`. Bought or free packs: `Megaplant_Library`, `PN_*`, `Fab`, `Scans`. From Unreal's template: `Characters`, `Input`, `ThirdPerson`.
+In `Content/`, made by our scripts: `Maps`, `__ExternalActors__` (the actors of `Valley`), `Ground`, `Far`, `Water`, `Snow`, `Physics`, `Swim`, `Corner`, `Mouth`, `Sky`, `Elf`. Bought or free packs: `Megaplant_Library`, `PN_*`, `Fab`, `Scans`. From Unreal's template: `Characters`, `Input`, `ThirdPerson`.
 
 Outside this folder, beside it: `../sources` (scans and measured maps, 4.7 GB) and `../tools` (Blender). `ground/`, `plants/` and `corner/land.py` read from `../sources`.
 

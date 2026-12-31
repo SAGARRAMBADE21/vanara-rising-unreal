@@ -23,21 +23,24 @@ The owner asked on 31 December for Day, Sunrise, Sunset, Night and Northern Ligh
 | Day going round, random sky | tested: one whole round in the right order (with faster time); three starts gave three different skies |
 | Menu before the start and in the pause, preview cards | tested in the editor with real clicks and the key P (`check/menu.py`). Not tested: Quit, Esc and the menu in the game alone (`play.cmd`), gamepad |
 
-## Also in work: a figure, the elf
+## Also in work: the elf and her unicorn
 
-The owner chose one elf (green dress, long train) and wants her exactly as she looks, with a skeleton. A newer version was rejected. The plain figure stays in the game until the owner says yes to her.
+The owner chose one elf (green dress, long train), a face from a bust of their own, and on 31 December asked for her in the game instead of the plain figure. She must otherwise look as in the model; the chest is 3 cm fuller, as the owner wished.
 
 | Part | State |
 | --- | --- |
-| Skeleton (`figure/elf_bones.py`) | works: 119 bones, 87 of them turned exactly like the plain figure's (compared in Unreal) |
-| In Unreal (`figure/elf.py`), only on the level `/Game/Tripo/Stage` | works: all 1,694,060 triangles with Nanite; stands, walks and runs with the plain figure's movements (`Saved/elf/stage.jpg`) |
-| Face | the model has none. Five proposals in `Saved/elf/five_faces.jpg` wait for the owner; the trial scripts are in `../sources/elf/faces` |
-| Train | its 32 bones hang stiffly from the hips, and the back leg goes through it. Physics not begun |
-| Speed in the game, swimming, jumping, turning | not tested |
+| Skeleton, face, neck (`figure/elf_bones.py`) | works: 119 bones, 1,976,858 triangles. The face hangs on the head and cannot blink or talk. How it was made: `../sources/elf/girl` (not in git) |
+| In Unreal (`figure/elf.py`), with skin materials | works; pictures of eight movements on the level `/Game/Tripo/Stage` with `figure/elf_look.py` |
+| In the game (`figure/elf_play.py`, `unreal/figure.py`) | she stands, walks, runs and swims (`python check/elf.py`). Jumping, a bank, bending plants and the pause with P not tested with her |
+| Camera | the mouse goes around her (she used to turn with it); motion blur 0.08 instead of 0.5, because she melted into the forest when the view turned |
+| Speed with her | not yet measured fairly. One run fell to 13 to 15 pictures a second, but that was with the plain figure and a full memory |
+| Train | its 32 bones hang stiffly from the hips, and the back leg goes through it when she walks or runs. Physics not begun |
+| Spikes | a few thin spikes at the sleeves when she falls or swims: single points hang on the wrong bone |
+| Unicorn | the owner's file `botanical unicorn 3d model.glb`, 2.6 million triangles, no skeleton. Looked at, not begun |
 
 ## Next steps
 
-0. Elf: put the chosen face on her (head bone, own material), then physics for the train on the stage. Ask before she goes into the game. No order at Tripo Studio without a yes that names the price.
+0. Elf: remove the spikes, give the train physics, measure the speed. Then the unicorn: skeleton, movements (standing, walking, galloping), mounting and riding. No order at Tripo Studio without a yes that names the price.
 
 1. Try the menu in the game alone with `play.cmd`: Esc, Quit, full screen.
 2. See whether the game alone keeps its speed over an hour of play.
@@ -66,7 +69,6 @@ The owner chose one elf (green dress, long train) and wants her exactly as she l
 
 ## Waiting for the owner
 
-- Which of the five faces should the elf get?
 - The owner said on 31 December that the valley has "so much stuff". Should it have fewer plants?
 - Temple kit for about 7,485 rupees, or free scans? See `review/blueprint.md`.
 
@@ -101,5 +103,6 @@ Newest last. Every line is a finished step; the hash is its commit.
 | 31 Dec 2026 | `fc299b2` also contained `figure/queen`, unfinished work of another assistant, by mistake. Taken out of the repo again; the owner then deleted the folder | `0a546ea` |
 | 31 Dec 2026 | Plants bend in the valley too. The owner likes `Corner` and wants it in the valley: it is now the valley mouth, east of the river's exit. The owner found the forest floor unreal, full of the same plant: the even carpets became mixed clumps | `fd75431` |
 | 31 Dec 2026 | The figure walked the whole way from the lake to the valley mouth by itself (2.7 km, about 9 minutes): every point reached, no fall. It stops at some trunks and has to go round | `067ca2b` |
-| 31 Dec 2026 | The elf has a skeleton and moves in Unreal, on a stage of her own; nothing of the game changed | this commit |
+| 31 Dec 2026 | The elf has a skeleton and moves in Unreal, on a stage of her own; nothing of the game changed | `de64348` |
 | 31 Dec 2026 | The menu: five cards with pictures from the game, two switches, before the start and in the pause (P). The start moved 9 m to the open shore; sun and moon stand where the mountains leave room; no stars after sunrise; leaves no longer glow at night; the forest at night is easier to see | this commit |
+| 31 Dec 2026 | The elf has a face and is the player now; the mouse goes around her; less motion blur. While her stage was opened, Unreal closed once because Windows cut off the graphics chip ("device removed"); cause unknown | this commit |
