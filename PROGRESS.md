@@ -34,14 +34,14 @@ The owner chose one elf (green dress, long train), a face from a bust of their o
 | In the game (`figure/elf_play.py`, `unreal/figure.py`) | she stands, walks, runs and swims (`python check/elf.py`). Jumping, a bank, bending plants and the pause with P not tested with her |
 | Camera | the mouse goes around her (she used to turn with it); motion blur 0.08 instead of 0.5, because she melted into the forest when the view turned |
 | Speed with her | fresh editor, `check/speed.py 40`: Day 42, Northern Lights 47 pictures a second; with the plain figure it was 36 and 31. With a full memory it falls to 13 to 15, with either figure |
-| Train (the long skirt) | 1.39 million triangles, four times as many as in the model, as the owner wished. On foot it still hangs stiffly from the hips, and the back leg goes through it when she walks or runs |
+| Train (the long skirt) | 1.39 million triangles, four times as many as in the model, as the owner wished. It gives way to her legs (`unreal/skirt.py`, run it again after `figure/elf.py`): seen on the stage while walking, running, jumping (`Saved/elf/skirt.jpg`); in the game the numbers are right, no clear picture yet. From below, its two layers flicker at the hem |
 | Spikes | 306 points hung on the wrong bone (`calm` in `figure/elf_bones.py`); fixed, one thin spike at the left elbow is left |
 | Unicorn (`figure/unicorn_shape.py`, `unicorn_bones.py`, `unicorn_moves.py`, `unicorn.py`) | in the game: the owner's file with all 2,566,144 triangles, 33 bones; stands, walks, trots and gallops by its speed |
 | Riding (`unreal/ride.py`, `figure/ride.py`, `figure/ride_fit.py`) | works, tested with `python check/ride.py`: it appears near her at the start and walks up to her; E mounts, E dismounts, from more than 4.8 m away E calls it; up to 11 m/s. Her skirt is fitted to its back. Not tested: riding through deep water, jumping, slopes, the pause |
 
 ## Next steps
 
-0. The long skirt must give way to her legs when she walks and runs. Then ride through water and over slopes, jump with the unicorn, measure the speed with it. No order at Tripo Studio without a yes that names the price.
+0. Ride through water and over slopes, jump with the unicorn, pause while riding, measure the speed with it. No order at Tripo Studio without a yes that names the price.
 
 1. Try the menu in the game alone with `play.cmd`: Esc, Quit, full screen.
 2. See whether the game alone keeps its speed over an hour of play.
