@@ -23,7 +23,21 @@ The owner asked on 31 December for Day, Sunrise, Sunset, Night and Northern Ligh
 | Day going round, random sky | written, not tested |
 | Menu before the start and in the pause, preview cards | script `sky/menu.py` written, never run; the card pictures `sky/cards/0.jpg` to `4.jpg` are missing |
 
+## Also in work: a figure, the elf
+
+The owner chose one elf (green dress, long train) and wants her exactly as she looks, with a skeleton. A newer version was rejected. The plain figure stays in the game until the owner says yes to her.
+
+| Part | State |
+| --- | --- |
+| Skeleton (`figure/elf_bones.py`) | works: 119 bones, 87 of them turned exactly like the plain figure's (compared in Unreal) |
+| In Unreal (`figure/elf.py`), only on the level `/Game/Tripo/Stage` | works: all 1,694,060 triangles with Nanite; stands, walks and runs with the plain figure's movements (`Saved/elf/stage.jpg`) |
+| Face | the model has none. Five proposals in `Saved/elf/five_faces.jpg` wait for the owner; the trial scripts are in `../sources/elf/faces` |
+| Train | its 32 bones hang stiffly from the hips, and the back leg goes through it. Physics not begun |
+| Speed in the game, swimming, jumping, turning | not tested |
+
 ## Next steps
+
+0. Elf: put the chosen face on her (head bone, own material), then physics for the train on the stage. Ask before she goes into the game. No order at Tripo Studio without a yes that names the price.
 
 1. Sky: place moon and low sun so that they can be seen from the valley's starting point, where trees and mountains hide them.
 2. Look at Sunrise and Sunset in the valley and at Night and Northern Lights in the test spot once more; find a shooting star in a picture.
@@ -55,6 +69,7 @@ The owner asked on 31 December for Day, Sunrise, Sunset, Night and Northern Ligh
 
 ## Waiting for the owner
 
+- Which of the five faces should the elf get?
 - The owner said on 31 December that the valley has "so much stuff". Should it have fewer plants?
 - Temple kit for about 7,485 rupees, or free scans? See `review/blueprint.md`.
 
@@ -88,4 +103,5 @@ Newest last. Every line is a finished step; the hash is its commit.
 | 31 Dec 2026 | The owner saw a bright forest under a night sky, which cannot exist. Unreal kept the old daylight for up to 25 seconds; now all bounced light is renewed with every change of the sky (`Fresh` in `sky/actor.py`). The northern lights light the ground more weakly and with less colour | `fc299b2` |
 | 31 Dec 2026 | `fc299b2` also contained `figure/queen`, unfinished work of another assistant, by mistake. Taken out of the repo again; the owner then deleted the folder | `0a546ea` |
 | 31 Dec 2026 | Plants bend in the valley too. The owner likes `Corner` and wants it in the valley: it is now the valley mouth, east of the river's exit. The owner found the forest floor unreal, full of the same plant: the even carpets became mixed clumps | `fd75431` |
-| 31 Dec 2026 | The figure walked the whole way from the lake to the valley mouth by itself (2.7 km, about 9 minutes): every point reached, no fall. It stops at some trunks and has to go round | this commit |
+| 31 Dec 2026 | The figure walked the whole way from the lake to the valley mouth by itself (2.7 km, about 9 minutes): every point reached, no fall. It stops at some trunks and has to go round | `067ca2b` |
+| 31 Dec 2026 | The elf has a skeleton and moves in Unreal, on a stage of her own; nothing of the game changed | this commit |

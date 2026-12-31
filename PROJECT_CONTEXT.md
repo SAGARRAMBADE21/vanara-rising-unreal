@@ -43,7 +43,7 @@ measured heights, scans ──> Python scripts ──> small data files (JSON, P
 | `mouth/` | joins the spot to the valley's east edge: the land between, more boulders and plants, river, backdrop with a hole |
 | `sky/` | the five skies |
 | `check/` | tests in the running game |
-| `figure/` | `swim.py` makes the swimming strokes. `hanuman/` and `characters/` are stopped trials, not used |
+| `figure/` | `swim.py` makes the swimming strokes. `elf_poses.py`, `elf_bones.py`, `elf.py`, `elf_look.py` (in this order) give the elf her skeleton, bring her into Unreal and take pictures; `bridge.py` opens her stage. She is not in the game. `hanuman/` and `characters/` are stopped trials, not used |
 | `review/` | plan, blueprint, list of asset sources, pictures |
 | `Config/` | project settings: graphics memory limits, start level, default quality |
 | `Content/` (not in git, 5.3 GB) | Unreal assets, see below |
@@ -109,7 +109,7 @@ On a new computer, `Content/` must be built with the scripts, after the owner ha
 
 ## Dependencies and licences
 
-[review/assets.md](review/assets.md) and [review/blueprint.md](review/blueprint.md) list every source. Fab and Megascans packs and Unreal's template may be used in the game but not handed on as files. Poly Haven is CC0. The heights are public domain. The pictures of the sky are computed by `sky/pictures.py`.
+[review/assets.md](review/assets.md) and [review/blueprint.md](review/blueprint.md) list every source. Fab and Megascans packs and Unreal's template may be used in the game but not handed on as files. Poly Haven is CC0. The heights are public domain. The elf was made with Tripo Studio in the owner's account; `Plugins/Tripo3DUEBridge` is Tripo's own plugin 1.1.0 (not in git, not needed to build anything; it puts a received model into whichever level is open). The pictures of the sky are computed by `sky/pictures.py`.
 
 ## Technical decisions
 
@@ -121,6 +121,7 @@ On a new computer, `Content/` must be built with the scripts, after the owner ha
 | `Content/` stays out of git | licences, and its size |
 | The larger low plants of the valley stand in clumps: places 6.4 m apart, eight kinds, about a fifth of the places empty, one kind leading and a second in between (`CLUMPS` in `unreal/ground.py`, the models in `unreal/grass.py`) | spread evenly, one kind covered the whole forest floor and looked sown |
 | Low plants of the test spot stand in mixed clumps, grass lists are short | Unreal makes one patch of grass per frame, and long lists left the ground bare for 12 seconds |
+| The elf has a skeleton of her own that may use the plain figure's movements (`compatible_skeletons`), and stands in that figure's rest pose | the plain figure's movements play on her without copies (standing, walking and running seen), and `SK_Mannequin` stays as it is |
 | Materials are copied before they are changed for `Corner` | the valley must stay as it is |
 | The boulder land joins the valley at the river's exit, turned half round | the real valley floor goes on there, the river flows on in the right direction, and the light falls as in `Corner`. The valley's own land was not touched: only two backdrop pieces, the unseen wall in the east and the list of the level changed |
 | The sky actor is created at the start of the game | works in every level without changing one |
