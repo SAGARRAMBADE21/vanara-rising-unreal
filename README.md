@@ -2,7 +2,11 @@
 
 An exploration game in the land of the Kishkindha Kand, the story of the rise of the Vanara army. You walk and swim in third person. It takes nothing from the earlier Godot version, which has its own repo: [vanara-rising](https://github.com/SAGARRAMBADE21/vanara-rising).
 
-There are two levels: `Valley`, a forest valley with a river, a lake and a waterfall, and `Corner`, a small test spot between river boulders that shows how new land will look. `Corner` is on trial: nothing more is built in its style until it is approved.
+The world is a forest valley with a river, a lake and a waterfall (level `Valley`). Follow the river downstream to the east, and you come out between giant boulders: the valley mouth. That land was first built alone, as the test spot `Corner`, which still exists as a level of its own.
+
+![Where the valley opens to the boulder land](review/mouth.jpg)
+
+![The forest floor of the valley, two places](review/floor.jpg)
 
 - [review/plan.md](review/plan.md): what is built, in which order, and what is done
 - `land/`: the scripts that turn measured heights into the land
@@ -10,7 +14,7 @@ There are two levels: `Valley`, a forest valley with a river, a lake and a water
 - `physics/`: where the loose stones, branches and floating logs lie. `figure/`: the swimming strokes, computed from the figure's bones
 - `ground/`: the scripts that fetch the scanned surfaces and work out where each one lies
 
-- `corner/`: the test spot, from its land to the plants that bend away from the figure
+- `corner/`: the boulder spot, from its land to the plants that bend away from the figure. `mouth/`: joins it to the valley
 - `sky/`: Day, Sunrise, Sunset, Night and Northern Lights. **In work:** the skies stand, the menu to choose them is missing
 - `check/`: tests in the running game
 - `figure/hanuman/`, `figure/characters/`: trials for a figure of our own. **Stopped, the game does not use them**
@@ -33,6 +37,10 @@ Working on it, by hand or with an AI assistant: [AGENTS.md](AGENTS.md) (rules), 
 ### The test spot
 
 In this order: `python corner/land.py`, `corner/cover.py`; in the editor `corner/export.py`; with Blender `corner/fall.py` (the boulders fall into place); `python corner/check.py` (finds rocks in the air), `python corner/plants.py`; then in the editor, each with `python unreal/call.py`: `corner/level.py`, `solid.py`, `look.py`, `maps.py`, `grass.py`, `mix.py`, `rocks.py`, `trees.py`, `walk.py`, `bend.py`; at the end `python corner/bend_actor.py`. The first lines of each script say what it does.
+
+### The valley mouth
+
+After the test spot and the valley: `python mouth/land.py`, `mouth/far.py`, `mouth/cover.py`; with Blender `blender -b --python mouth/fall.py`; `python mouth/check.py` (takes out boulders that hang in the air), `python mouth/plants.py`, `python mouth/check.py` once more. Then with the valley open in the editor, each with `python unreal/call.py`: `mouth/level.py`, `mouth/river.py`, `mouth/backdrop.py`, `mouth/rocks.py`, `mouth/trees.py`, `unreal/bend.py`. `python mouth/photo.py pictures` takes pictures from fixed places.
 
 ### The skies
 

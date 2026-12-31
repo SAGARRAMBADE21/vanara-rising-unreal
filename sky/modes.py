@@ -26,6 +26,7 @@ ROWS = dict(                        # Day, Sunrise, Sunset, Night, Northern Ligh
     look_sunrise=(0, 1, 0, 0, 0), look_sunset=(0, 0, 1, 0, 0), look_night=(0, 0, 0, 1, 0), look_lights=(0, 0, 0, 0, 1))
 NAMES = list(ROWS)
 MOON = dict(heading=-13.0, high=17.0)
+CLIMB = (125000.0, 195000.0, 27.0)                # by Day the sun climbs to this height (degrees) while the figure walks east between these two places (cm, x in the level): the valley mouth lies behind mountains
 part = lambda r, g, b, w: [r, g, b, w]
 night = dict(auto_exposure_min_brightness=8.7, auto_exposure_max_brightness=10.2, auto_exposure_bias=-0.65, white_temp=6500.0, color_saturation=part(1, 1, 1, 0.74), color_contrast=part(1, 1, 1, 1.06),
              color_gain_shadows=part(.86, .97, 1.18, 1), color_gain_highlights=part(.97, 1, 1.05, 1), bloom_intensity=0.55, vignette_intensity=0.4, film_grain_intensity=0.04)

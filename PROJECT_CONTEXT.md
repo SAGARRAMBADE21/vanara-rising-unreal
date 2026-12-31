@@ -9,8 +9,8 @@ Last checked against the code and the running game on 31 December 2026.
 
 | Level | What it is | State |
 | --- | --- | --- |
-| `/Game/Maps/Valley` | forest valley, 4 x 4 km, with a river, a lake, a waterfall of 415 m and snowy peaks. Opens at start | finished land, must not be changed |
-| `/Game/Maps/Corner` | test spot between river boulders, 1 x 1 km of land, walkable up to 200 m from the middle | on trial, waiting for the owner's yes |
+| `/Game/Maps/Valley` | forest valley, 4 x 4 km, with a river, a lake, a waterfall of 415 m and snowy peaks. Since 31 December the **valley mouth** joins it in the east: the boulder land of `Corner`, 0.9 x 1 km, walkable for 590 x 400 m. Opens at start | the valley's own land is finished and must not be changed |
+| `/Game/Maps/Corner` | the same boulder spot alone, as it was first built and approved | kept as the source of the valley mouth; not part of the game's way |
 
 An older version made with Godot lives in its own repo, `vanara-rising`. Nothing here uses it.
 
@@ -39,7 +39,8 @@ measured heights, scans ──> Python scripts ──> small data files (JSON, P
 | --- | --- |
 | `unreal/` | scripts that build the valley, the figure and swimming; `call.py`, `start.sh`, `photo.py` |
 | `land/`, `ground/`, `plants/`, `physics/` | the valley's data: heights and water, surfaces, places of plants, places of loose stones and logs |
-| `corner/` | everything of the test spot |
+| `corner/` | the boulder spot: land, fallen rocks, plants, bending |
+| `mouth/` | joins the spot to the valley's east edge: the land between, more boulders and plants, river, backdrop with a hole |
 | `sky/` | the five skies |
 | `check/` | tests in the running game |
 | `figure/` | `swim.py` makes the swimming strokes. `hanuman/` and `characters/` are stopped trials, not used |
@@ -48,7 +49,7 @@ measured heights, scans ──> Python scripts ──> small data files (JSON, P
 | `Content/` (not in git, 5.3 GB) | Unreal assets, see below |
 | `Saved/` (not in git) | Unreal's logs, screenshots and saves, and the scripts' intermediate files |
 
-In `Content/`, made by our scripts: `Maps`, `__ExternalActors__` (the actors of `Valley`), `Ground`, `Far`, `Water`, `Snow`, `Physics`, `Swim`, `Corner`, `Sky`. Bought or free packs: `Megaplant_Library`, `PN_*`, `Fab`, `Scans`. From Unreal's template: `Characters`, `Input`, `ThirdPerson`.
+In `Content/`, made by our scripts: `Maps`, `__ExternalActors__` (the actors of `Valley`), `Ground`, `Far`, `Water`, `Snow`, `Physics`, `Swim`, `Corner`, `Mouth`, `Sky`. Bought or free packs: `Megaplant_Library`, `PN_*`, `Fab`, `Scans`. From Unreal's template: `Characters`, `Input`, `ThirdPerson`.
 
 Outside this folder, beside it: `../sources` (scans and measured maps, 4.7 GB) and `../tools` (Blender). `ground/`, `plants/` and `corner/land.py` read from `../sources`.
 
@@ -56,7 +57,8 @@ Outside this folder, beside it: `../sources` (scans and measured maps, 4.7 GB) a
 
 - Unreal: centimetres, x to the east, y to the south, z up.
 - Valley data: metres on the height map, 0 to 4064. Unreal x = (map x − 2032) × 100, the same for y. The valley floor lies at height 0.
-- Corner data: metres from the middle of the test spot. Unreal = metres × 100.
+- Corner data: metres from the middle of the spot, called u and v. In the level `Corner`: Unreal = metres × 100.
+- The same spot in the valley is turned half round: x = 2410 − u, y = 1660 − v, height = z − 4.3 (metres from the middle of the valley, `mouth/ground.json`). The valley ends at x = 2032. `mouth/places.json` uses the valley's map metres, `mouth/rocks.json` u and v.
 - In Python `unreal.Rotator(roll, pitch, yaw)` takes roll first.
 
 ## What happens in the game
@@ -66,9 +68,10 @@ Outside this folder, beside it: `../sources` (scans and measured maps, 4.7 GB) a
 - **Walking:** 5.5 m/s, slower in water up to the chest (`unreal/figure.py`, `unreal/swim.py`). Trunks are solid: unseen cylinders placed along the measured stems. Unseen walls stand at the edges (`unreal/walk.py`).
 - **Swimming:** begins where the water is about 1.5 m deep. Front crawl when moving, treading water when not, the river carries the figure along. Space does nothing in open water; at a bank the figure pulls itself out (`unreal/swim.py`).
 - **Physics (valley):** 394 loose stones, blocks and branches with real weights, 12 floating logs (`unreal/physics.py`). Their resting places are in `physics/rest.json`.
-- **Bending plants (Corner only):** the actor `/Game/Corner/Bend/Wake` writes the figure's place into the parameter collection `/Game/Corner/Bend/Figure` every frame; copies of the plant materials read it (`corner/bend.py`, `corner/bend_actor.py`).
+- **Bending plants:** small plants and grass lean away from the figure in both levels; trees, bracken ferns, bulrushes and snowy plants do not. The actor `/Game/Corner/Bend/Wake` writes the figure's place into the parameter collection `/Game/Corner/Bend/Figure` every frame; copies of the plant materials read it (`corner/bend.py`, `corner/bend_actor.py`, `unreal/bend.py` for the valley). The game mode puts the actor into every level that has none.
 - **Sky (in work):** the game mode creates the actor `/Game/Sky/Sky` in every level, so no level file changes. It takes the lights of the level as Day and moves between five rows of numbers from `sky/modes.py`: 0 Day, 1 Sunrise, 2 Sunset, 3 Night, 4 Northern Lights. `sky/dome.hlsl` draws stars, Milky Way, moon, shooting stars and northern lights.
   - `Choose(Which, Seconds)` changes the sky softly. `Keep` saves the choice.
+  - By Day the sun climbs from 18° at the lake to 27° at the valley mouth while the figure walks there (`CLIMB` in `sky/modes.py`). At 18° the mountains would keep the mouth in shade.
   - `Cycle` lets the day go round by itself: 40 s change, 100 s stay. `Surprise` picks a random sky at the start. Below about 38 pictures a second the northern lights are drawn in fewer steps.
   - Light follows nature as far as the game allows: every light has a source that can be seen in the sky, the northern lights shine only weakly on the ground, and there is no moon beside them.
   - Nothing in the game calls `Choose` or `Keep` yet, because the menu is missing. The player always sees Day.
@@ -93,7 +96,7 @@ While the game runs, state lives only in variables: `Swimming`, `WaterLevel`, `R
 - **Reset:** delete `Saved/SaveGames/sky.sav` (the sky is Day again) or `GameUserSettings.ini` (Unreal writes a new one).
 - A packaged game was never built. Unreal then normally uses `%LOCALAPPDATA%\VanaraRising\Saved\SaveGames\`; not checked for this project.
 
-**The world itself** is saved in `Content/`, which exists only on the owner's computer and has no backup on GitHub. The scripts can build it again, but only with the packs from Fab and the files in `../sources`. To back it up, close the editor and copy `Content/`. `Saved/before_east/` holds a copy of `Maps` and `__ExternalActors__` from 31 December 2026, before the test spot. `python unreal/call.py unreal/home.py` undoes accidental moves of plants and mountains in the valley, and saves the level.
+**The world itself** is saved in `Content/`, which exists only on the owner's computer and has no backup on GitHub. The scripts can build it again, but only with the packs from Fab and the files in `../sources`. To back it up, close the editor and copy `Content/`. `Saved/before_east/`, `Saved/before_bend/` and `Saved/before_mouth/` hold copies of `Maps` and `__ExternalActors__` from 31 December 2026: before the test spot, before the valley's plants could bend, and before the valley mouth. `python unreal/call.py unreal/home.py` undoes accidental moves of plants and mountains in the valley, and saves the level.
 
 ## Setup
 
@@ -116,8 +119,10 @@ On a new computer, `Content/` must be built with the scripts, after the owner ha
 | Real measured heights | invented terrain looked wrong; both landscapes are real granite land |
 | Boulders fall in a physics simulation | rocks set by hand hung in the air |
 | `Content/` stays out of git | licences, and its size |
+| The larger low plants of the valley stand in clumps: places 6.4 m apart, eight kinds, about a fifth of the places empty, one kind leading and a second in between (`CLUMPS` in `unreal/ground.py`, the models in `unreal/grass.py`) | spread evenly, one kind covered the whole forest floor and looked sown |
 | Low plants of the test spot stand in mixed clumps, grass lists are short | Unreal makes one patch of grass per frame, and long lists left the ground bare for 12 seconds |
 | Materials are copied before they are changed for `Corner` | the valley must stay as it is |
+| The boulder land joins the valley at the river's exit, turned half round | the real valley floor goes on there, the river flows on in the right direction, and the light falls as in `Corner`. The valley's own land was not touched: only two backdrop pieces, the unseen wall in the east and the list of the level changed |
 | The sky actor is created at the start of the game | works in every level without changing one |
 | Night is only about 40 times darker than day; the exposure does the rest | Unreal remembers bounced light for a while; with a real night the old daylight glowed for minutes |
 | During a change of the sky and 2.5 seconds after it, Lumen works out all bounced light in every frame (event `Fresh`) | bit by bit, as Unreal does it normally, a forest glowed in daylight under the night sky for 25 seconds |

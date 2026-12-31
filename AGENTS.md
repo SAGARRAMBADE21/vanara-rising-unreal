@@ -32,14 +32,14 @@ These are decisions. Do not change them without asking.
 - It is an exploration game in third person. Never switch to first person.
 - Unreal's plain figure stays. Do not build characters unless asked. `figure/hanuman/` and `figure/characters/` are stopped trials.
 - No animals or other creatures unless asked.
-- Never change the land of the first level, `Valley`. New things go into levels, folders and copies of their own.
-- Before building new land: research, a blueprint, scanned assets, then one small spot. Wait for the owner's yes before going on. `Corner` is such a spot and has no yes yet.
+- Never change the land of the valley (`Land` in the level `Valley`). New land joins it from outside, as the valley mouth does (`mouth/`), and new things get names, folders and copies of their own.
+- Before building new land: research, a blueprint, scanned assets, then one small spot. Wait for the owner's yes before going on. `Corner` was such a spot; the owner liked it on 31 December and wanted it in the valley.
 - Nothing is copied from the trailer that gave the idea: no footage, images or music.
 - Light must be possible in nature. No northern lights together with the moon (a bright moon would wash them out), and no land in daylight under a night sky.
 
 **The look**
 - The aim is the look of big adventure games. No cheap or generated-looking assets, no rocks shaped by a script. Rocks and plants are photo scans.
-- Not too bright, no yellow haze, no bare ground, no carpet of a single plant, many kinds mixed.
+- Not too bright, no yellow haze, no bare ground, many kinds mixed. Never sow one tall plant evenly over an area, not even thinly: the owner saw a forest floor full of castor plants and said it does not look real. Larger plants stand in clumps of different kinds.
 - Nothing hangs in the air, no tree stands in the water, nobody walks through a trunk, small plants bend when the figure touches them, no jumping out of deep water.
 - No helper lines or frames in the picture, in the editor view too.
 - Show the owner a picture from the running game after every step.
@@ -55,7 +55,7 @@ These are decisions. Do not change them without asking.
 - "Not run: the Unreal Editor is running a slow task" means wait and try again. Nothing was changed.
 - **Check first whether the owner is playing** (`check/state.py`). Never change blueprints, pictures or levels while the game runs, and do not end a game that somebody else plays.
 - Do not save a level that you only opened to look at. Do not save `Valley` at all, unless the owner asked for a change there.
-- Before taking pictures or measuring speed, switch the background slowdown off with `python unreal/call.py unreal/calm.py`, or the game runs at 8 pictures a second. The script is a toggle. Switch it on again at the end.
+- Before taking pictures or measuring speed, switch the background slowdown off with `python unreal/call.py unreal/calm.py`, or the game runs at 8 pictures a second. The script is a toggle; after every start of the editor the slowdown is on. Switch it on again at the end.
 - This laptop has 16 GB of memory and 8 GB of graphics memory. Only one heavy program at a time: no Blender render beside the editor. Above about 85 °C the graphics chip slows down and speed measurements are worthless.
 
 ## Code style
@@ -71,12 +71,16 @@ These are decisions. Do not change them without asking.
 
 | Check | Command | Must be |
 | --- | --- | --- |
-| Rocks in the air (test spot) | `python corner/check.py` | none |
+| Rocks in the air | `python corner/check.py`; `python mouth/check.py` | none |
 | Trees in the water (test spot) | `python check/dry.py` | 0 |
+| The valley mouth | `python check/mouth.py way spot` | figure on the ground, look at `Saved/check/mouth.jpg` |
+| Bending plants | `python check/bend.py` | right picture: plants lean away from the feet |
+| What grows on the forest floor | `python check/plants.py 2972,2720,120 3048,2776,40` (points on the map, direction to look in) | several kinds in clumps, no kind everywhere, no bare ground |
 | The skies | `python check/skies.py` | look at the pictures in `Saved/check/` |
 | A soft change between two skies | `python check/change.py 0 3` | no jump, no old light left |
 | Speed of each sky | `python check/speed.py` | not slower than before, see `PROGRESS.md` |
 | Walk with pictures and speed | `python check/walk.py 40 2760,2640 2745,2660` (seconds, then points on the map) | not stuck, nothing broken in the pictures |
+| The way from the lake to the valley mouth | `python check/way.py 60 lake1/7` to `lake7/7` (parts of a minute; the whole way, 2.7 km: `520 lake`) | not stuck, no fall, look at `Saved/check/way_*.jpg` |
 | No licensed files | `git ls-files Content` | empty |
 | Nothing private | search the staged diff for tokens, passwords, e-mail addresses and user folders | nothing |
 

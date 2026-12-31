@@ -21,15 +21,14 @@ The owner asked on 31 December for Day, Sunrise, Sunset, Night and Northern Ligh
 | Night, Northern Lights | seen in both levels, still being tuned |
 | Saving the choice | tested: the file is written and read back. Nothing in the game calls it yet |
 | Day going round, random sky | written, not tested |
-| Menu before the start and in the pause, preview cards | not begun |
+| Menu before the start and in the pause, preview cards | script `sky/menu.py` written, never run; the card pictures `sky/cards/0.jpg` to `4.jpg` are missing |
 
 ## Next steps
 
 1. Sky: place moon and low sun so that they can be seen from the valley's starting point, where trees and mountains hide them.
 2. Look at Sunrise and Sunset in the valley and at Night and Northern Lights in the test spot once more; find a shooting star in a picture.
-3. Menu: a widget made with the tool `UMGEditor.WidgetBlueprintEditorSubsystem`, with five cards whose pictures come from the game, switches for the round of the day and the random sky, and buttons to go on, start again and quit. In the editor Esc ends the game, so the pause needs a second key there. The menu calls `Choose` and `Keep` of `/Game/Sky/Sky`.
+3. Menu: take the five card pictures (300 x 188) with `check/skies.py`, then run `python sky/menu.py`. It makes the widget `/Game/Sky/Menu` with five cards, switches for the round of the day and the random sky, and buttons to go on, start again and quit. In the editor Esc ends the game, so P opens the pause too.
 4. Test: choice before the start, pause, restart, change of level, saved choice after a restart.
-5. Then ask the owner whether the test spot `Corner` is approved.
 
 ## Done
 
@@ -37,27 +36,31 @@ The owner asked on 31 December for Day, Sunrise, Sunset, Night and Northern Ligh
 - Figure: walking, solid trunks, swimming with two strokes, climbing out at banks, rings and foam on the water.
 - Physics: loose stones and branches, floating logs.
 - Opening that waits for the grass. `play.cmd` for the game alone.
-- Test spot `Corner`: 681 fallen boulders, 14 kinds of low plants in clumps, plants that bend, a rock tower, clear river water.
+- **Valley mouth:** the boulder land of `Corner` joined to the valley at the river's exit in the east, with 309 more boulders on the way, about 129,000 plants, solid trunks, and a sun that climbs on the way there.
+- Small plants and grass bend in the whole valley.
+- Forest floor of the valley in mixed clumps of eight kinds; castor plants only here and there.
+- Boulder spot `Corner`: 681 fallen boulders, 14 kinds of low plants in clumps, plants that bend, a rock tower, clear river water.
 - Test helpers in `check/`.
 
 ## Known problems
 
-- **Speed:** the goal of 60 pictures a second is not reached. Measured on the RTX 5050: about 45 in the valley with `play.cmd` in full screen; in the editor 47 in the test spot, 38 when the laptop is hot (86 °C).
+- **Speed:** the goal of 60 pictures a second is not reached. Measured on the RTX 5050: about 45 in the valley with `play.cmd` in full screen; in the editor 47 in the level `Corner`, 38 when the laptop is hot (86 °C). With the valley mouth and the new clumps, in the editor and hot: 33 by Day, 36 at Night, 39 with Northern Lights at the valley's start, 34 to 40 in the valley mouth. Graphics memory 6.8 to 7.1 GB of 8.
 - **Night is very dark** under the trees at the valley's start.
 - A turquoise strip lies along the shore of the valley's lake, and the mist on the lake is thin. That is part of the valley, so only change it when the owner asks.
-- Plants bend only in the test spot, not in the valley.
+- The valley's river bed is shallow in its last 2 metres, so the river crosses a ford where the valley mouth begins. Digging there would change the valley's land.
+- Bracken ferns, bulrushes, bananas and snowy plants do not bend.
 - Unreal 5.9 crashed once when the picture `/Game/Sky/noise` was opened by two quick double-clicks while the game ran (assertion in the texture editor).
-- Memory is short: with the editor open about 1 GB is free.
+- Memory is short: with the editor open about 1 GB is free. The editor needs 15 GB (memory and page file together) and grew to 23 GB after an hour and a half of imports; then the game ran at 2 pictures a second until the editor was restarted. On 31 December a start failed because the memory ran out; the second try worked.
 - Never tested: other computers, mobile, a packaged game.
 
 ## Waiting for the owner
 
-- Is the test spot `Corner` good enough to build the rest of the boulder land in this style?
+- The owner said on 31 December that the valley has "so much stuff". Should it have fewer plants?
 - Temple kit for about 7,485 rupees, or free scans? See `review/blueprint.md`.
 
 ## Later
 
-- The boulder land around the test spot, then an underworld with caves and temples: `review/blueprint.md`.
+- More boulder land beyond the valley mouth, then an underworld with caves and temples: `review/blueprint.md`.
 - 60 pictures a second.
 - Breaking stones, diving, sounds, saving the player's place: not planned in detail.
 
@@ -82,4 +85,6 @@ Newest last. Every line is a finished step; the hash is its commit.
 | 31 Dec 2026 | Test spot `Corner`; then bending plants, faster grass, rock tower | `304024d`, `567a157` |
 | 31 Dec 2026 | Sky: shader, table, actor | `6800157` |
 | 31 Dec 2026 | Northern Lights without a moon, calmer stars and colours, soft change tested; checks moved into `check/`; these three documents | `4c9cc2c` |
-| 31 Dec 2026 | The owner saw a bright forest under a night sky, which cannot exist. Unreal kept the old daylight for up to 25 seconds; now all bounced light is renewed with every change of the sky (`Fresh` in `sky/actor.py`). The northern lights light the ground more weakly and with less colour | this commit |
+| 31 Dec 2026 | The owner saw a bright forest under a night sky, which cannot exist. Unreal kept the old daylight for up to 25 seconds; now all bounced light is renewed with every change of the sky (`Fresh` in `sky/actor.py`). The northern lights light the ground more weakly and with less colour | `fc299b2` |
+| 31 Dec 2026 | `fc299b2` also contained `figure/queen`, unfinished work of another assistant, by mistake. Taken out of the repo again; the owner then deleted the folder | `0a546ea` |
+| 31 Dec 2026 | Plants bend in the valley too. The owner likes `Corner` and wants it in the valley: it is now the valley mouth, east of the river's exit. The owner found the forest floor unreal, full of the same plant: the even carpets became mixed clumps | this commit |

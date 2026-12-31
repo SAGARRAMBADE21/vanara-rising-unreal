@@ -5,7 +5,7 @@ import sys
 
 sys.path[:0] = ["unreal", "sky"]
 from call import not_playing, script, use
-from modes import LOOKS, MOON, NAMES, TABLE
+from modes import CLIMB, LOOKS, MOON, NAMES, TABLE
 
 SKY, KEPT, WRITE, COUNT = "/Game/Sky/Sky", "/Game/Sky/Kept", "BlueprintToolsets.BlueprintDslToolset/Write", len(NAMES)
 MODE = "/Game/ThirdPerson/Blueprints/BP_ThirdPersonGameMode"
@@ -36,7 +36,7 @@ def variables(b, wanted):
 kept = blueprint("{KEPT}", unreal.SaveGame)
 variables(kept, dict(Mode="int", Cycle="bool", Surprise="bool", Used="bool"))
 sky = blueprint("{SKY}", unreal.Actor)
-variables(sky, dict(Table=["real"], Now=["real"], From=["real"], Goal=["real"], Mode="int", Part="real", Span="real", Cycle="bool", Surprise="bool", Wait="real", Pace="real", Steps="real", Judge="real", Heading="real", Renew="real",
+variables(sky, dict(Table=["real"], Now=["real"], From=["real"], Goal=["real"], Mode="int", Part="real", Span="real", Cycle="bool", Surprise="bool", Wait="real", Pace="real", Steps="real", Judge="real", Heading="real", Renew="real", Low="real",
     Sun=unreal.DirectionalLightComponent, Mist=unreal.ExponentialHeightFogComponent, Clouds=unreal.VolumetricCloudComponent, Skylight=unreal.SkyLightComponent, Night=unreal.MaterialInstanceDynamic, Cover=unreal.MaterialInstanceDynamic))
 parts, names = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem), unreal.SubobjectDataBlueprintFunctionLibrary
 def component(name, kind):
@@ -158,7 +158,8 @@ LOGIC = f"""
   (set `self.Heading` (.yaw (`Actor.K2_GetActorRotation` :`self` start)))
   (for m (range 5)
     (`KismetArrayLibrary.Array_Set` (`self.Table`) (+ (* m {COUNT}) {at("sun_heading")}) (+ (`|GetArrayItem` (`self.Table`) (+ (* m {COUNT}) {at("sun_heading")})) (`self.Heading`) 180.0) true))
-  (`KismetArrayLibrary.Array_Set` (`self.Table`) {at("sun_high")} (- 0.0 (.pitch (`SceneComponent.K2_GetComponentRotation` :`self` (`self.Sun`)))) true)
+  (set `self.Low` (- 0.0 (.pitch (`SceneComponent.K2_GetComponentRotation` :`self` (`self.Sun`)))))
+  (`KismetArrayLibrary.Array_Set` (`self.Table`) {at("sun_high")} (`self.Low`) true)
   (`KismetArrayLibrary.Array_Set` (`self.Table`) {at("sun_heading")} (.yaw (`SceneComponent.K2_GetComponentRotation` :`self` (`self.Sun`))) true)
   (`KismetArrayLibrary.Array_Set` (`self.Table`) {at("sun_lux")} (`LightComponentBase.Intensity` (`self.Sun`)) true)
   (`KismetArrayLibrary.Array_Set` (`self.Table`) {at("sun_mist")} (`LightComponentBase.VolumetricScatteringIntensity` (`self.Sun`)) true)
@@ -196,6 +197,14 @@ LOGIC = f"""
   (params (DeltaSeconds))
   (set `self.Pace` DeltaSeconds)
   (if (`KismetSystemLibrary.IsValid` (`self.Sun`))
+    ; The way from the lake to the river's exit is long, and the day goes on: the sun climbs, else the mountains would keep the valley mouth in shade
+    (bind figure (`GameplayStatics.GetPlayerPawn` 0))
+    (if (`KismetSystemLibrary.IsValid` figure)
+      (bind high (`KismetMathLibrary.MapRangeClamped` (.x (`Actor.K2_GetActorLocation` :`self` figure)) {CLIMB[0]} {CLIMB[1]} (`self.Low`) (`KismetMathLibrary.FMax` (`self.Low`) {CLIMB[2]})))
+      (`KismetArrayLibrary.Array_Set` (`self.Table`) {at("sun_high")} high true)
+      (if (and (== (`self.Mode`) 0) (>= (`self.Part`) 1.0) (> (`KismetMathLibrary.Abs` (- high {now("sun_high")})) 0.05))
+        (`KismetArrayLibrary.Array_Set` (`self.Now`) {at("sun_high")} high true)
+        (`SceneComponent.K2_SetWorldRotation` :`self` (`self.Sun`) :`NewRotation` (`KismetMathLibrary.MakeRotator` 0.0 (- 0.0 high) {now("sun_heading")}) :`bSweep` false :`bTeleport` false)))
     (if (and (> (`self.Renew`) 0.0) (>= (`self.Part`) 1.0))
       (set `self.Renew` (- (`self.Renew`) DeltaSeconds))
       (if (<= (`self.Renew`) 0.0)
@@ -219,7 +228,10 @@ print(answer.get("revision"), answer.get("warnings"))
 START = f"""
 (event `self.ReceiveBeginPlay`
   ; The sky with its five faces; the levels themselves know nothing of it
-  (`|SpawnActorFromClass` "{SKY}.Sky_C" (`KismetMathLibrary.MakeTransform` (0 0 0) (struct) (1 1 1))))
+  (`|SpawnActorFromClass` "{SKY}.Sky_C" (`KismetMathLibrary.MakeTransform` (0 0 0) (struct) (1 1 1)))
+  ; It tells the small plants where the figure is, so that they bend (corner/bend_actor.py). The test spot has one of its own
+  (if (not (`KismetSystemLibrary.IsValid` (`GameplayStatics.GetActorOfClass` "/Game/Corner/Bend/Wake.Wake_C")))
+    (`|SpawnActorFromClass` "/Game/Corner/Bend/Wake.Wake_C" (`KismetMathLibrary.MakeTransform` (0 0 0) (struct) (1 1 1)))))
 """
 answer = json.loads(use(WRITE, assetPath=MODE, dsl=START)[0])["returnValue"]
 print(answer.get("revision"), answer.get("warnings"))
