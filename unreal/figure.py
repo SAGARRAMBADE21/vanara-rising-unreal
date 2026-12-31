@@ -6,6 +6,7 @@ path = "/Game/ThirdPerson/Blueprints/BP_ThirdPersonCharacter"
 blueprint = unreal.load_asset(path)
 figure = unreal.get_default_object(edit.generated_class(blueprint))
 body = figure.get_editor_property("mesh")
+body.set_editor_properties(dict(hidden_in_game=False, visible=True, owner_no_see=False))      # seen from behind, always
 body.set_skeletal_mesh_asset(unreal.load_asset("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple"))
 move = figure.get_editor_property("character_movement")
 move.set_editor_properties(dict(max_walk_speed=550.0, max_acceleration=1800.0, braking_deceleration_walking=1400.0, jump_z_velocity=620.0,
