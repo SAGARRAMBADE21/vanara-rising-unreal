@@ -1,14 +1,18 @@
 # Vanara Rising, in Unreal Engine 5.9
 
-A new start of the game about Hanuman and the rise of the Vanara army, from the Kishkindha Kand. It takes nothing from the earlier Godot version, which has its own repo: [vanara-rising](https://github.com/SAGARRAMBADE21/vanara-rising).
+An exploration game in the land of the Kishkindha Kand, the story of the rise of the Vanara army. You walk and swim in third person. It takes nothing from the earlier Godot version, which has its own repo: [vanara-rising](https://github.com/SAGARRAMBADE21/vanara-rising).
 
-First goal: **one real-looking valley that you can walk through.** Nothing else is built before that looks right.
+There are two levels: `Valley`, a forest valley with a river, a lake and a waterfall, and `Corner`, a small test spot between river boulders that shows how new land will look. `Corner` is on trial: nothing more is built in its style until it is approved.
 
 - [review/plan.md](review/plan.md): what is built, in which order, and what is done
 - `land/`: the scripts that turn measured heights into the land
 - `plants/`: the scripts that decide where every tree, reed, stone and trunk lies, and prepare the scanned models
 - `physics/`: where the loose stones, branches and floating logs lie. `figure/`: the swimming strokes, computed from the figure's bones
 - `ground/`: the scripts that fetch the scanned surfaces and work out where each one lies
+
+- `corner/`: the test spot, from its land to the plants that bend away from the figure
+- `sky/`: Day, Sunrise, Sunset, Night and Northern Lights. **In work, not usable yet**
+- `figure/hanuman/`, `figure/characters/`: trials for a figure of our own. **Stopped, the game does not use them**
 
 ## Open it
 
@@ -22,6 +26,10 @@ First goal: **one real-looking valley that you can walk through.** Nothing else 
 5. `play.cmd` starts the game alone in full screen. Close the editor first: alone it runs faster and needs little more than half of the graphics memory.
 6. `python unreal/photo.py pictures` takes the pictures from the fixed places. Run `unreal/calm.py` before and after it: it switches off, and on again, the slowdown of an editor window in the background.
 7. If something was moved by a wrong click, `unreal/home.py` puts it back.
+
+### The test spot
+
+In this order: `python corner/land.py`, `corner/cover.py`; in the editor `corner/export.py`; with Blender `corner/fall.py` (the boulders fall into place); `python corner/check.py` (finds rocks in the air), `python corner/plants.py`; then in the editor, each with `python unreal/call.py`: `corner/level.py`, `solid.py`, `look.py`, `maps.py`, `grass.py`, `mix.py`, `rocks.py`, `trees.py`, `walk.py`, `bend.py`; at the end `python corner/bend_actor.py`. The first lines of each script say what it does.
 
 The snow line is one rule in `unreal/snow.hlsl`, used by the land, the mountains around it, the trees and the stones.
 
