@@ -70,6 +70,7 @@ Outside this folder, beside it: `../sources` (scans and measured maps, 4.7 GB) a
 - **Sky (in work):** the game mode creates the actor `/Game/Sky/Sky` in every level, so no level file changes. It takes the lights of the level as Day and moves between five rows of numbers from `sky/modes.py`: 0 Day, 1 Sunrise, 2 Sunset, 3 Night, 4 Northern Lights. `sky/dome.hlsl` draws stars, Milky Way, moon, shooting stars and northern lights.
   - `Choose(Which, Seconds)` changes the sky softly. `Keep` saves the choice.
   - `Cycle` lets the day go round by itself: 40 s change, 100 s stay. `Surprise` picks a random sky at the start. Below about 38 pictures a second the northern lights are drawn in fewer steps.
+  - Light follows nature as far as the game allows: every light has a source that can be seen in the sky, the northern lights shine only weakly on the ground, and there is no moon beside them.
   - Nothing in the game calls `Choose` or `Keep` yet, because the menu is missing. The player always sees Day.
 
 ## State and saved data
@@ -119,4 +120,5 @@ On a new computer, `Content/` must be built with the scripts, after the owner ha
 | Materials are copied before they are changed for `Corner` | the valley must stay as it is |
 | The sky actor is created at the start of the game | works in every level without changing one |
 | Night is only about 40 times darker than day; the exposure does the rest | Unreal remembers bounced light for a while; with a real night the old daylight glowed for minutes |
+| During a change of the sky and 2.5 seconds after it, Lumen works out all bounced light in every frame (event `Fresh`) | bit by bit, as Unreal does it normally, a forest glowed in daylight under the night sky for 25 seconds |
 | Limits for graphics memory in `Config/DefaultEngine.ini` | the game must fit into 8 GB; above that it falls to about 10 pictures a second |

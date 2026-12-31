@@ -36,7 +36,7 @@ def variables(b, wanted):
 kept = blueprint("{KEPT}", unreal.SaveGame)
 variables(kept, dict(Mode="int", Cycle="bool", Surprise="bool", Used="bool"))
 sky = blueprint("{SKY}", unreal.Actor)
-variables(sky, dict(Table=["real"], Now=["real"], From=["real"], Goal=["real"], Mode="int", Part="real", Span="real", Cycle="bool", Surprise="bool", Wait="real", Pace="real", Steps="real", Judge="real", Heading="real",
+variables(sky, dict(Table=["real"], Now=["real"], From=["real"], Goal=["real"], Mode="int", Part="real", Span="real", Cycle="bool", Surprise="bool", Wait="real", Pace="real", Steps="real", Judge="real", Heading="real", Renew="real",
     Sun=unreal.DirectionalLightComponent, Mist=unreal.ExponentialHeightFogComponent, Clouds=unreal.VolumetricCloudComponent, Skylight=unreal.SkyLightComponent, Night=unreal.MaterialInstanceDynamic, Cover=unreal.MaterialInstanceDynamic))
 parts, names = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem), unreal.SubobjectDataBlueprintFunctionLibrary
 def component(name, kind):
@@ -74,7 +74,18 @@ now = lambda name: f"(`|GetArrayItem` (`self.Now`) {at(name)})"
 put = lambda name, value: f"(`KismetArrayLibrary.Array_Set` (`self.Now`) {at(name)} {value} false)"
 night = lambda name, value: f'(`MaterialInstanceDynamic.SetScalarParameterValue` :`self` (`self.Night`) :`ParameterName` "{name}" :`Value` {value})'
 colour = lambda name, r, g, b: f'(`MaterialInstanceDynamic.SetVectorParameterValue` :`self` (`self.Night`) :`ParameterName` "{name}" :`Value` (`KismetMathLibrary.MakeColor` {r} {g} {b} 0.0))'
+# Unreal refreshes the light that bounces between things bit by bit. After a quick change to night the forest glowed in daylight for 25 seconds.
+# So during a change, and shortly after it, everything is worked out anew in every frame. The second number is Unreal's own setting.
+RENEW = {"r.LumenScene.Lighting.ForceLightingUpdate": (1, 0), "r.Lumen.RadianceCache.ForceFullUpdate": (1, 0), "r.Lumen.ScreenProbeGather.Temporal.MaxFramesAccumulated": (4, 10)}
+say = lambda which: " ".join(f'(`KismetSystemLibrary.ExecuteConsoleCommand` "{name} {values[which]}")' for name, values in RENEW.items())
 LOGIC = f"""
+(event `Fresh`
+  (params (On :type Boolean))
+  (if On
+    {say(0)}
+    (else
+      {say(1)})))
+
 (event `Apply`
   ; Sun and moon
   (`SceneComponent.K2_SetWorldRotation` :`self` (`self.Sun`) :`NewRotation` (`KismetMathLibrary.MakeRotator` 0.0 (- 0.0 {now("sun_high")}) {now("sun_heading")}) :`bSweep` false :`bTeleport` false)
@@ -113,7 +124,9 @@ LOGIC = f"""
   (`KismetArrayLibrary.Array_Set` (`self.Goal`) {at("sun_heading")} (+ {now("sun_heading")} (`KismetMathLibrary.NormalizeAxis` (- (`|GetArrayItem` (`self.Goal`) {at("sun_heading")}) {now("sun_heading")}))) true)
   (set `self.Span` (`KismetMathLibrary.FMax` Seconds 0.01))
   (set `self.Part` 0.0)
-  (set `self.Wait` 100.0))
+  (set `self.Wait` 100.0)
+  (set `self.Renew` 2.5)
+  (`self.Fresh` true))
 
 (event `Move`
   (set `self.Part` (`KismetMathLibrary.FMin` 1.0 (+ (`self.Part`) (/ (`self.Pace`) (`self.Span`)))))
@@ -176,10 +189,17 @@ LOGIC = f"""
   (`self.Choose` (`self.Mode`) 0.01)
   (`self.Move`))
 
+(event `self.ReceiveEndPlay`
+  (`self.Fresh` false))
+
 (event `self.ReceiveTick`
   (params (DeltaSeconds))
   (set `self.Pace` DeltaSeconds)
   (if (`KismetSystemLibrary.IsValid` (`self.Sun`))
+    (if (and (> (`self.Renew`) 0.0) (>= (`self.Part`) 1.0))
+      (set `self.Renew` (- (`self.Renew`) DeltaSeconds))
+      (if (<= (`self.Renew`) 0.0)
+        (`self.Fresh` false)))
     (if (< (`self.Part`) 1.0)
       (`self.Move`)
       (elif (`self.Cycle`)

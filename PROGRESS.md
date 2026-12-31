@@ -15,7 +15,8 @@ The owner asked on 31 December for Day, Sunrise, Sunset, Night and Northern Ligh
 | Part | State |
 | --- | --- |
 | Shader for stars, moon, Milky Way, shooting stars, northern lights | works. Shooting stars were not seen in a picture yet |
-| Sky actor, table of the five skies, soft changes | works; a change from Day to Northern Lights over 4 seconds was clean in the valley, at 47 pictures a second afterwards |
+| Sky actor, table of the five skies, changes | works; Day to Northern Lights was clean in the valley, over 4 seconds and also at once |
+| Speed | measured in the valley with `check/speed.py`, laptop at 85 to 89 °C: Day 30, Northern Lights 40, Night 41, Sunrise 39, Sunset 36 pictures a second. The new skies cost no speed |
 | Sunrise and Sunset | good in the test spot, not looked at in the valley |
 | Night, Northern Lights | seen in both levels, still being tuned |
 | Saving the choice | tested: the file is written and read back. Nothing in the game calls it yet |
@@ -24,8 +25,8 @@ The owner asked on 31 December for Day, Sunrise, Sunset, Night and Northern Ligh
 
 ## Next steps
 
-1. Sky: get rid of the old daylight after a *sudden* change (see known problems). Make the forest floor at night a little brighter. Place moon and low sun so that they can be seen from the valley's starting point, where trees and mountains hide them.
-2. Look at all five skies in both levels, measure the speed of each, find a shooting star in a picture.
+1. Sky: place moon and low sun so that they can be seen from the valley's starting point, where trees and mountains hide them.
+2. Look at Sunrise and Sunset in the valley and at Night and Northern Lights in the test spot once more; find a shooting star in a picture.
 3. Menu: a widget made with the tool `UMGEditor.WidgetBlueprintEditorSubsystem`, with five cards whose pictures come from the game, switches for the round of the day and the random sky, and buttons to go on, start again and quit. In the editor Esc ends the game, so the pause needs a second key there. The menu calls `Choose` and `Keep` of `/Game/Sky/Sky`.
 4. Test: choice before the start, pause, restart, change of level, saved choice after a restart.
 5. Then ask the owner whether the test spot `Corner` is approved.
@@ -42,7 +43,6 @@ The owner asked on 31 December for Day, Sunrise, Sunset, Night and Northern Ligh
 ## Known problems
 
 - **Speed:** the goal of 60 pictures a second is not reached. Measured on the RTX 5050: about 45 in the valley with `play.cmd` in full screen; in the editor 47 in the test spot, 38 when the laptop is hot (86 °C).
-- **Old light after a sudden sky change:** right after the start of the game, daylight stays on nearby trees for more than 7 seconds when the sky jumps from Day to Northern Lights. A saved sky will be set exactly like that. Idea: let Lumen update faster through the sky's post-process settings, or set the sky before the picture fades in.
 - **Night is very dark** under the trees at the valley's start.
 - A turquoise strip lies along the shore of the valley's lake, and the mist on the lake is thin. That is part of the valley, so only change it when the owner asks.
 - Plants bend only in the test spot, not in the valley.
@@ -81,4 +81,5 @@ Newest last. Every line is a finished step; the hash is its commit.
 | 31 Dec 2026 | The game becomes an exploration game; work on characters stopped | in `5c7eec0` |
 | 31 Dec 2026 | Test spot `Corner`; then bending plants, faster grass, rock tower | `304024d`, `567a157` |
 | 31 Dec 2026 | Sky: shader, table, actor | `6800157` |
-| 31 Dec 2026 | Northern Lights without a moon, calmer stars and colours, soft change tested; checks moved into `check/`; these three documents | this commit |
+| 31 Dec 2026 | Northern Lights without a moon, calmer stars and colours, soft change tested; checks moved into `check/`; these three documents | `4c9cc2c` |
+| 31 Dec 2026 | The owner saw a bright forest under a night sky, which cannot exist. Unreal kept the old daylight for up to 25 seconds; now all bounced light is renewed with every change of the sky (`Fresh` in `sky/actor.py`). The northern lights light the ground more weakly and with less colour | this commit |

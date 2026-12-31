@@ -35,7 +35,7 @@ These are decisions. Do not change them without asking.
 - Never change the land of the first level, `Valley`. New things go into levels, folders and copies of their own.
 - Before building new land: research, a blueprint, scanned assets, then one small spot. Wait for the owner's yes before going on. `Corner` is such a spot and has no yes yet.
 - Nothing is copied from the trailer that gave the idea: no footage, images or music.
-- No northern lights together with the moon: a bright moon would wash them out.
+- Light must be possible in nature. No northern lights together with the moon (a bright moon would wash them out), and no land in daylight under a night sky.
 
 **The look**
 - The aim is the look of big adventure games. No cheap or generated-looking assets, no rocks shaped by a script. Rocks and plants are photo scans.
@@ -75,6 +75,7 @@ These are decisions. Do not change them without asking.
 | Trees in the water (test spot) | `python check/dry.py` | 0 |
 | The skies | `python check/skies.py` | look at the pictures in `Saved/check/` |
 | A soft change between two skies | `python check/change.py 0 3` | no jump, no old light left |
+| Speed of each sky | `python check/speed.py` | not slower than before, see `PROGRESS.md` |
 | Walk with pictures and speed | `python check/walk.py 40 2760,2640 2745,2660` (seconds, then points on the map) | not stuck, nothing broken in the pictures |
 | No licensed files | `git ls-files Content` | empty |
 | Nothing private | search the staged diff for tokens, passwords, e-mail addresses and user folders | nothing |

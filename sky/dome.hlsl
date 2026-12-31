@@ -88,10 +88,11 @@ if (Lights > .001 && Up > 0.0)
 			Here += (.16 + 2.1 * Ray) * On * Fine * (Thin / Wide * .5 + .5) * Tall * lerp(1, float3(.85, 1.0, 1.10), k * .4);
 		}
 		float3 Tint = lerp(float3(.50, .42, .40), float3(.20, 1.0, .40), smoothstep(0, .08, H));
-		Tint = lerp(Tint, float3(.12, .74, .52), smoothstep(.18, .42, H)); Tint = lerp(Tint, float3(.20, .30, .62), smoothstep(.40, .72, H)); Tint = lerp(Tint, float3(.42, .17, .56), smoothstep(.66, 1.0, H));
+		Tint = lerp(Tint, float3(.12, .74, .52), smoothstep(.18, .42, H)); Tint = lerp(Tint, float3(.20, .30, .62), smoothstep(.40, .72, H)); Tint = lerp(Tint, float3(.27, .15, .40), smoothstep(.66, 1.0, H));
 		Veil += Here * Tint * (Next - H);
 	}
 	float Breath = .85 + .15 * sin(T * .21) * sin(T * .13 + 1);
+	if (Lens < .5) Veil = lerp(dot(Veil, float3(.3, .6, .1)), Veil, .40) * float3(.92, 1, 1.08);      // the eye sees hardly any colour in light this weak
 	Sum += Veil * Lights * Breath * 8.0 * smoothstep(.0, .14, Up) * (Lens > .5 ? 1 : .6);
 }
 
