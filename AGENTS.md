@@ -86,5 +86,6 @@ There are no unit tests. The check is the running game and a look at the picture
 
 - Remote `unreal-repo`, branch `main`. The local branch is called `unreal`: `git push unreal-repo unreal:main`. The remote `origin` belongs to the old Godot version. Never push there from here.
 - Commit and push after each finished piece of work. The message says in plain words what is different in the game.
+- Several assistants may work in this folder at the same time. Add only the files you changed yourself, by name, never `git add -A`. Leave unknown files alone, and do not commit them for others. Only one assistant at a time uses the Unreal editor.
 - This folder is a git worktree and shares its stash with other worktrees, so do not use `git stash`.
 - `Content/` never goes to GitHub: its licences forbid handing the files on.
