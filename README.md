@@ -8,6 +8,8 @@ The world is a forest valley with a river, a lake and a waterfall (level `Valley
 
 ![The forest floor of the valley, two places](review/floor.jpg)
 
+![The menu with the five skies](review/menu.jpg)
+
 - [review/plan.md](review/plan.md): what is built, in which order, and what is done
 - `land/`: the scripts that turn measured heights into the land
 - `plants/`: the scripts that decide where every tree, reed, stone and trunk lies, and prepare the scanned models
@@ -15,7 +17,7 @@ The world is a forest valley with a river, a lake and a waterfall (level `Valley
 - `ground/`: the scripts that fetch the scanned surfaces and work out where each one lies
 
 - `corner/`: the boulder spot, from its land to the plants that bend away from the figure. `mouth/`: joins it to the valley
-- `sky/`: Day, Sunrise, Sunset, Night and Northern Lights. **In work:** the skies stand, the menu to choose them is missing
+- `sky/`: Day, Sunrise, Sunset, Night and Northern Lights. Chosen in the menu before the start and in the pause (key P)
 - `check/`: tests in the running game
 - `figure/hanuman/`, `figure/characters/`: trials for a figure of our own. **Stopped, the game does not use them**
 
@@ -44,7 +46,7 @@ After the test spot and the valley: `python mouth/land.py`, `mouth/far.py`, `mou
 
 ### The skies
 
-`python sky/pictures.py`, then `python unreal/call.py sky/dome.py`, then `python sky/actor.py`. They work in every level. The numbers are in `sky/modes.py`; after a change there only the last script is needed.
+`python sky/pictures.py`, then `python unreal/call.py sky/dome.py`, then `python sky/actor.py`. They work in every level. The numbers are in `sky/modes.py`; after a change there only the last script is needed. Then the menu: `python sky/cards.py` takes the pictures for its cards in the running game, `python sky/menu.py` builds it.
 
 The snow line is one rule in `unreal/snow.hlsl`, used by the land, the mountains around it, the trees and the stones.
 

@@ -10,14 +10,24 @@ from modes import MODES
 
 MENU, SKY, HANDS = "/Game/Sky/Menu", "/Game/Sky/Sky", "/Game/ThirdPerson/Blueprints/BP_ThirdPersonPlayerController"
 DSL = "BlueprintToolsets.BlueprintDslToolset/"
+
+
+def tool(name, **given):
+    return json.loads(use(DSL + name, **given)[0])["returnValue"]
+
+
 not_playing()
+if "True" in script(f'import unreal\nstr(unreal.EditorAssetLibrary.does_asset_exist("{MENU}"))'):          # the old logic goes first: without its buttons it could not be compiled
+    old = [line for line in tool("Read", assetPath=MENU)["dsl"].splitlines() if line.startswith("(event")]
+    if old:
+        tool("Write", assetPath=MENU, dsl="\n".join(line.rstrip(")") + " :!delete)" for line in old))
 print(script(f'''
 import os
 import unreal
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 edit, assets, tools, W = unreal.BlueprintEditorLibrary, unreal.EditorAssetLibrary, unreal.AssetToolsHelpers.get_asset_tools(), unreal.get_editor_subsystem(unreal.WidgetBlueprintEditorSubsystem)
 color = lambda r, g, b, a=1.0: unreal.LinearColor(r, g, b, a)
-WHITE, SOFT, GOLD = color(.93, .94, .92), color(.93, .94, .92, .62), color(.86, .62, .28)
+WHITE, SOFT, GOLD = color(.93, .94, .92), color(.93, .94, .92, .82), color(.86, .62, .28)
 jobs = []
 for i in range(5):
     j = unreal.AssetImportTask()
@@ -93,7 +103,11 @@ for i, name in enumerate({list(MODES)!r}):
     line = add(unreal.Image, f"Line{{i}}", inner, True, dict(horizontal_alignment=fill), brush=brush(GOLD, size=(300, 3)))
 switches = add(unreal.HorizontalBox, "Switches", column, slot=dict(horizontal_alignment=middle, padding=gap(b=50)))
 for name, text in (("Round", "The day passes by itself"), ("Chance", "A different sky at every start")):
-    add(unreal.CheckBox, name, switches, True, dict(vertical_alignment=centre, padding=gap(26, 0, 12, 0)))
+    box = add(unreal.CheckBox, name, switches, True, dict(vertical_alignment=centre, padding=gap(26, 0, 12, 0)))
+    style = box.get_editor_property("widget_style")
+    off, on = brush(color(0, 0, 0, .35), size=(22, 22), round=5, line=color(.93, .94, .92, .75)), brush(GOLD, size=(22, 22), round=5, line=color(.93, .94, .92, .95))
+    style.set_editor_properties(dict(unchecked_image=off, unchecked_hovered_image=off, unchecked_pressed_image=off, checked_image=on, checked_hovered_image=on, checked_pressed_image=on))
+    box.set_editor_property("widget_style", style)
     words(name + "Text", switches, text, 16, SOFT, 10, slot=dict(vertical_alignment=centre, padding=gap(r=26)))
 buttons = add(unreal.HorizontalBox, "Buttons", column, slot=dict(horizontal_alignment=middle))
 for name, text, tint in (("Go", "Play", color(.86, .62, .28, .30)), ("Again", "Start again", color(0, 0, 0, .30)), ("Quit", "Quit", color(0, 0, 0, .30))):
@@ -112,11 +126,6 @@ edit.compile_blueprint(hands)
 assets.save_loaded_asset(page)
 str(ok)
 '''))
-
-
-def tool(name, **given):
-    return json.loads(use(DSL + name, **given)[0])["returnValue"]
-
 
 cards = "\n".join(f"""
 (event `self.Card{i}.OnClicked`
@@ -155,6 +164,8 @@ PAGE = f"""{cards}
       (if (`KismetSystemLibrary.IsValid` (`self.Sky`))
         (`CheckBox.SetIsChecked` :`self` (`self.Round`) :`InIsChecked` (`{SKY}.Cycle` (`self.Sky`)))
         (`CheckBox.SetIsChecked` :`self` (`self.Chance`) :`InIsChecked` (`{SKY}.Surprise` (`self.Sky`)))
+        (if (`self.First`)
+          (`Widget.SetVisibility` :`self` (`self.Again`) :`InVisibility` "Collapsed"))
         (`TextBlock.SetText` :`self` (`self.GoText`) :`InText` (`KismetTextLibrary.Conv_StringToText` (select `bool` (`self.First`) :`true` "Play" :`false` "Continue")))))))
 """
 # The game is not frozen behind the menu: only the figure stands still, so that a new sky can be seen coming

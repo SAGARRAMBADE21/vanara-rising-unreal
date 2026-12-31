@@ -43,8 +43,8 @@ def do(code):
     return json.loads(script(HEAD % code))["returnValue"]
 
 
-def start(seconds=7, wait=70):
-    """Starts the game and waits until it has run for some seconds: the picture is black for the first four, see unreal/opening.py."""
+def start(seconds=7, wait=70, menu=False):
+    """Starts the game and waits until it has run for some seconds: the picture is black for the first four, see unreal/opening.py. The menu is closed, unless it is wanted."""
     not_playing()
     script('import unreal\nunreal.get_editor_subsystem(unreal.LevelEditorSubsystem).editor_request_begin_play()\n"ok"')
     atexit.register(stop)
@@ -52,6 +52,12 @@ def start(seconds=7, wait=70):
     while time.time() < end:
         now = do("pass")
         if now.startswith("[True") and float(now.split(",")[1]) > seconds:
+            if not menu:
+                try:
+                    do('G.get_player_controller(w, 0).call_method("Close menu")')
+                except SystemExit as why:
+                    if "find function" not in str(why):         # there is no menu before sky/menu.py has run
+                        raise
             return
         time.sleep(.8)
     raise SystemExit("the game did not start")

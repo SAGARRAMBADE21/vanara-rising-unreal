@@ -102,6 +102,7 @@ def wind(m):
 
 
 made = {}
+SOFT = {"Subsurface Strengh": 0.5, "Leaf Saturation": 0.8, "Leaf Brightness": 0.6}                # as bought, the large leaves let so much light through that they glowed under the night sky (the first name is spelled like this in the pack)
 
 
 def copy(m):
@@ -119,6 +120,11 @@ def copy(m):
             base = copy(m.get_editor_property("parent"))
             if c.get_editor_property("parent") != base:
                 edit.set_material_instance_parent(c, base)
+                edit.update_material_instance(c)
+                changed = True
+            if m.get_name().startswith("MI_tropicalPlant") and any(abs(edit.get_material_instance_scalar_parameter_value(c, k) - v) > .001 for k, v in SOFT.items()):
+                for k, v in SOFT.items():
+                    edit.set_material_instance_scalar_parameter_value(c, k, v)
                 edit.update_material_instance(c)
                 changed = True
         else:

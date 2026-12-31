@@ -3,7 +3,7 @@
 Where the work stands. Update this file with every significant change, see [AGENTS.md](AGENTS.md). What the project is: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 Last update: 31 December 2026.
 
-## Now in work: five skies and a menu
+## Five skies and a menu: done, waiting for the owner's look
 
 The owner asked on 31 December for Day, Sunrise, Sunset, Night and Northern Lights, with a menu. The full wish:
 
@@ -14,14 +14,14 @@ The owner asked on 31 December for Day, Sunrise, Sunset, Night and Northern Ligh
 
 | Part | State |
 | --- | --- |
-| Shader for stars, moon, Milky Way, shooting stars, northern lights | works. Shooting stars were not seen in a picture yet |
+| Shader for stars, moon, Milky Way, shooting stars, northern lights | works; a shooting star was seen in a picture on 31 December |
 | Sky actor, table of the five skies, changes | works; Day to Northern Lights was clean in the valley, over 4 seconds and also at once |
-| Speed | measured in the valley with `check/speed.py`, laptop at 85 to 89 °C: Day 30, Northern Lights 40, Night 41, Sunrise 39, Sunset 36 pictures a second. The new skies cost no speed |
-| Sunrise and Sunset | good in the test spot, not looked at in the valley |
-| Night, Northern Lights | seen in both levels, still being tuned |
-| Saving the choice | tested: the file is written and read back. Nothing in the game calls it yet |
-| Day going round, random sky | written, not tested |
-| Menu before the start and in the pause, preview cards | script `sky/menu.py` written, never run; the card pictures `sky/cards/0.jpg` to `4.jpg` are missing |
+| Speed | measured from the new start with `check/speed.py`, freshly started editor, 78 to 84 °C: Day 36, Northern Lights 31 pictures a second. After an hour of tests in the same editor it fell to 18 to 23, whichever sky was on: the memory was full, see Known problems |
+| Sunrise and Sunset | sun moved to the open ends of the valley, looked at from the start and at the river: right. Also looked at in the valley mouth |
+| Night, Northern Lights | seen at the lake, in the forest and in the valley mouth. The eyes now adapt further, so that the ground can be seen under the trees |
+| Saving the choice | tested: comes back after the end of the game, after Start again and in the other level |
+| Day going round, random sky | tested: one whole round in the right order (with faster time); three starts gave three different skies |
+| Menu before the start and in the pause, preview cards | tested in the editor with real clicks and the key P (`check/menu.py`). Not tested: Quit, Esc and the menu in the game alone (`play.cmd`), gamepad |
 
 ## Also in work: a figure, the elf
 
@@ -39,10 +39,8 @@ The owner chose one elf (green dress, long train) and wants her exactly as she l
 
 0. Elf: put the chosen face on her (head bone, own material), then physics for the train on the stage. Ask before she goes into the game. No order at Tripo Studio without a yes that names the price.
 
-1. Sky: place moon and low sun so that they can be seen from the valley's starting point, where trees and mountains hide them.
-2. Look at Sunrise and Sunset in the valley and at Night and Northern Lights in the test spot once more; find a shooting star in a picture.
-3. Menu: take the five card pictures (300 x 188) with `check/skies.py`, then run `python sky/menu.py`. It makes the widget `/Game/Sky/Menu` with five cards, switches for the round of the day and the random sky, and buttons to go on, start again and quit. In the editor Esc ends the game, so P opens the pause too.
-4. Test: choice before the start, pause, restart, change of level, saved choice after a restart.
+1. Try the menu in the game alone with `play.cmd`: Esc, Quit, full screen.
+2. See whether the game alone keeps its speed over an hour of play.
 
 ## Done
 
@@ -59,12 +57,11 @@ The owner chose one elf (green dress, long train) and wants her exactly as she l
 ## Known problems
 
 - **Speed:** the goal of 60 pictures a second is not reached. Measured on the RTX 5050: about 45 in the valley with `play.cmd` in full screen; in the editor 47 in the level `Corner`, 38 when the laptop is hot (86 °C). With the valley mouth and the new clumps, in the editor and hot: 33 by Day, 36 at Night, 39 with Northern Lights at the valley's start, 34 to 40 in the valley mouth. Graphics memory 6.8 to 7.1 GB of 8.
-- **Night is very dark** under the trees at the valley's start.
 - A turquoise strip lies along the shore of the valley's lake, and the mist on the lake is thin. That is part of the valley, so only change it when the owner asks.
 - The valley's river bed is shallow in its last 2 metres, so the river crosses a ford where the valley mouth begins. Digging there would change the valley's land.
 - Bracken ferns, bulrushes, bananas and snowy plants do not bend.
 - Unreal 5.9 crashed once when the picture `/Game/Sky/noise` was opened by two quick double-clicks while the game ran (assertion in the texture editor).
-- Memory is short: with the editor open about 1 GB is free. The editor needs 15 GB (memory and page file together) and grew to 23 GB after an hour and a half of imports; then the game ran at 2 pictures a second until the editor was restarted. On 31 December a start failed because the memory ran out; the second try worked.
+- Memory is short: with the editor open about 1 GB is free. The editor needs 15 GB (memory and page file together) and grew to 23 GB after an hour and a half of imports; then the game ran at 2 pictures a second until the editor was restarted. On 31 December a start failed because the memory ran out; the second try worked. Restart the editor after about an hour of tests or imports, and never measure speed while another program calculates.
 - Never tested: other computers, mobile, a packaged game.
 
 ## Waiting for the owner
@@ -105,3 +102,4 @@ Newest last. Every line is a finished step; the hash is its commit.
 | 31 Dec 2026 | Plants bend in the valley too. The owner likes `Corner` and wants it in the valley: it is now the valley mouth, east of the river's exit. The owner found the forest floor unreal, full of the same plant: the even carpets became mixed clumps | `fd75431` |
 | 31 Dec 2026 | The figure walked the whole way from the lake to the valley mouth by itself (2.7 km, about 9 minutes): every point reached, no fall. It stops at some trunks and has to go round | `067ca2b` |
 | 31 Dec 2026 | The elf has a skeleton and moves in Unreal, on a stage of her own; nothing of the game changed | this commit |
+| 31 Dec 2026 | The menu: five cards with pictures from the game, two switches, before the start and in the pause (P). The start moved 9 m to the open shore; sun and moon stand where the mountains leave room; no stars after sunrise; leaves no longer glow at night; the forest at night is easier to see | this commit |

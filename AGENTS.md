@@ -77,6 +77,7 @@ These are decisions. Do not change them without asking.
 | Bending plants | `python check/bend.py` | right picture: plants lean away from the feet |
 | What grows on the forest floor | `python check/plants.py 2972,2720,120 3048,2776,40` (points on the map, direction to look in) | several kinds in clumps, no kind everywhere, no bare ground |
 | The skies | `python check/skies.py` | look at the pictures in `Saved/check/` |
+| The menu | `python check/menu.py hand` (real clicks and the key P), then `pause`, `again`, `keep`, `round`, `chance`, `level` | the printed state follows each press; no other window of the editor lies over the game |
 | A soft change between two skies | `python check/change.py 0 3` | no jump, no old light left |
 | Speed of each sky | `python check/speed.py` | not slower than before, see `PROGRESS.md` |
 | Walk with pictures and speed | `python check/walk.py 40 2760,2640 2745,2660` (seconds, then points on the map) | not stuck, nothing broken in the pictures |

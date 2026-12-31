@@ -78,6 +78,7 @@ for (int j = 0; j < 9; j++) {
     most = max(most, on * smoothstep(r, r * 0.62, length(g - q - 0.12 - 0.76 * h.xy)));
 }
 float full = smoothstep(0.30, 0.55, PATCH);
+most *= smoothstep(5, 9, length(P.xy - float2(737.0, 583.0)));                     // no tall clump in front of the place where the game starts (unreal/walk.py)
 return saturate((GROUND) * (1 - c.a) * most * lerp(0.75, 1, full));"""
 low = 0.0
 for k, (share, ground) in CLUMPS.items():

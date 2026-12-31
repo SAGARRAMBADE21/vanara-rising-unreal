@@ -10,7 +10,7 @@ ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 parts = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
 names = unreal.SubobjectDataBlueprintFunctionLibrary
-START, LOOK_AT = (2772, 2628), (2330, 900)          # metres on the height map: the lake shore, facing the waterfall
+START, LOOK_AT = (2769.8, 2619.3), (2330, 900)      # metres on the height map: the open lake shore, facing the waterfall; nine metres further back trees hid the sky
 CELL = 256                                           # metres; solid trunks are loaded only around the player
 
 unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(["/Game/ThirdPerson", "/Game/Characters", "/Game/Input"], True)

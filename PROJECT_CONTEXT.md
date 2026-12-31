@@ -64,17 +64,18 @@ Outside this folder, beside it: `../sources` (scans and measured maps, 4.7 GB) a
 ## What happens in the game
 
 - **Start:** game mode `BP_ThirdPersonGameMode`, figure `BP_ThirdPersonCharacter`, controller `BP_ThirdPersonPlayerController`, all in `/Game/ThirdPerson/Blueprints`. The picture stays black for 4 seconds until the grass has grown, then fades in (`unreal/opening.py`).
-- **Controls:** W A S D or arrow keys to move, mouse to look, space to jump. Gamepad: left stick, right stick, lower face button. There is no menu and no pause yet. Esc ends the game in the editor, Alt+F4 the game started by `play.cmd`.
+- **Controls:** W A S D or arrow keys to move, mouse to look, space to jump. Gamepad: left stick, right stick, lower face button. P opens and closes the menu during the game; Esc too, but not in the editor, where it ends the game.
 - **Walking:** 5.5 m/s, slower in water up to the chest (`unreal/figure.py`, `unreal/swim.py`). Trunks are solid: unseen cylinders placed along the measured stems. Unseen walls stand at the edges (`unreal/walk.py`).
 - **Swimming:** begins where the water is about 1.5 m deep. Front crawl when moving, treading water when not, the river carries the figure along. Space does nothing in open water; at a bank the figure pulls itself out (`unreal/swim.py`).
 - **Physics (valley):** 394 loose stones, blocks and branches with real weights, 12 floating logs (`unreal/physics.py`). Their resting places are in `physics/rest.json`.
 - **Bending plants:** small plants and grass lean away from the figure in both levels; trees, bracken ferns, bulrushes and snowy plants do not. The actor `/Game/Corner/Bend/Wake` writes the figure's place into the parameter collection `/Game/Corner/Bend/Figure` every frame; copies of the plant materials read it (`corner/bend.py`, `corner/bend_actor.py`, `unreal/bend.py` for the valley). The game mode puts the actor into every level that has none.
-- **Sky (in work):** the game mode creates the actor `/Game/Sky/Sky` in every level, so no level file changes. It takes the lights of the level as Day and moves between five rows of numbers from `sky/modes.py`: 0 Day, 1 Sunrise, 2 Sunset, 3 Night, 4 Northern Lights. `sky/dome.hlsl` draws stars, Milky Way, moon, shooting stars and northern lights.
+- **Sky:** the game mode creates the actor `/Game/Sky/Sky` in every level, so no level file changes. It takes the lights of the level as Day and moves between five rows of numbers from `sky/modes.py`: 0 Day, 1 Sunrise, 2 Sunset, 3 Night, 4 Northern Lights. `sky/dome.hlsl` draws stars, Milky Way, moon, shooting stars and northern lights.
   - `Choose(Which, Seconds)` changes the sky softly. `Keep` saves the choice.
   - By Day the sun climbs from 18° at the lake to 27° at the valley mouth while the figure walks there (`CLIMB` in `sky/modes.py`). At 18° the mountains would keep the mouth in shade.
   - `Cycle` lets the day go round by itself: 40 s change, 100 s stay. `Surprise` picks a random sky at the start. Below about 38 pictures a second the northern lights are drawn in fewer steps.
+  - Sun and moon stand where the real mountains leave room for them. The horizon round the lake is 13 to 40 degrees high; only the two ends of the valley are open. The sun rises over the river's exit in the east-southeast (8°) and sets at the other end in the west (10.5°); the moon hangs clear over the peaks (20.5°). Where a mountain stands before the sun, the ground lies in shade.
   - Light follows nature as far as the game allows: every light has a source that can be seen in the sky, the northern lights shine only weakly on the ground, and there is no moon beside them.
-  - Nothing in the game calls `Choose` or `Keep` yet, because the menu is missing. The player always sees Day.
+  - **Menu** `/Game/Sky/Menu` (`sky/menu.py`): five cards with pictures from the game, two switches (the day passes by itself, a different sky at every start), Play or Continue, Start again, Quit. The controller `BP_ThirdPersonPlayerController` opens it at every start of a level and with the key. The game is not frozen behind it, so that the new sky can be seen coming; only the figure stands still (its `CustomTimeDilation` is 0 in the pause).
 
 ## State and saved data
 
@@ -82,7 +83,7 @@ There is no database, no online account, no cloud save, and nothing is written t
 
 | Data | Where | Format | Written | Read |
 | --- | --- | --- | --- | --- |
-| Chosen sky | `Saved/SaveGames/sky.sav`, slot name `sky`, user index `0` | Unreal's binary SaveGame, class `/Game/Sky/Kept` | event `Keep` of `/Game/Sky/Sky`. **Nothing calls it yet**, so the file does not exist in normal play | at the start of every level, by the same actor |
+| Chosen sky | `Saved/SaveGames/sky.sav`, slot name `sky`, user index `0` | Unreal's binary SaveGame, class `/Game/Sky/Kept` | event `Keep` of `/Game/Sky/Sky`. called by every press on a card or switch of the menu | at the start of every level, by the same actor |
 | Graphics and window settings | `Saved/Config/WindowsEditor/GameUserSettings.ini` | text (INI) | Unreal itself | Unreal itself |
 | Default quality for a new computer | `Config/DefaultGameUserSettings.ini` (in git) | text (INI) | by hand | when the file above is missing |
 | Player progress | **not saved** | | | every start begins at the level's start point; loose stones and logs lie as at first |
@@ -124,6 +125,8 @@ On a new computer, `Content/` must be built with the scripts, after the owner ha
 | The elf has a skeleton of her own that may use the plain figure's movements (`compatible_skeletons`), and stands in that figure's rest pose | the plain figure's movements play on her without copies (standing, walking and running seen), and `SK_Mannequin` stays as it is |
 | Materials are copied before they are changed for `Corner` | the valley must stay as it is |
 | The boulder land joins the valley at the river's exit, turned half round | the real valley floor goes on there, the river flows on in the right direction, and the light falls as in `Corner`. The valley's own land was not touched: only two backdrop pieces, the unseen wall in the east and the list of the level changed |
+| The game starts on the open lake shore, 9 m in front of the first starting point | trees hid the sky there, and with it the moon, the low sun and the northern lights |
+| The large leaves of the tropical plants let less light through than in the bought pack (`SOFT` in `corner/bend.py`) | they glowed under the night sky |
 | The sky actor is created at the start of the game | works in every level without changing one |
 | Night is only about 40 times darker than day; the exposure does the rest | Unreal remembers bounced light for a while; with a real night the old daylight glowed for minutes |
 | During a change of the sky and 2.5 seconds after it, Lumen works out all bounced light in every frame (event `Fresh`) | bit by bit, as Unreal does it normally, a forest glowed in daylight under the night sky for 25 seconds |
