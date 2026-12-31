@@ -1,6 +1,7 @@
 """Swimming: the figure's logic for deep water, and the blend to the two strokes.
 Runs from outside, it writes into the figure's blueprints: python unreal/swim.py
-Needs figure.py, swim_moves.py and ripple.py first. All lengths in cm."""
+Needs figure.py, swim_moves.py and ripple.py first. All lengths in cm.
+Fast, Push and Turn are the figure's speed, acceleration and turning on land; unreal/ride.py changes them on the unicorn."""
 import json
 
 from call import not_playing, script, use
@@ -13,8 +14,8 @@ ANIMATION = "AnimBlueprintToolset.AnimBlueprintDslToolset/"
 VARIABLES = '''
 import unreal
 edit = unreal.BlueprintEditorLibrary
-kinds = dict(Swimming="bool", WaterLevel="real", RippleWait="real", ClimbLeft="real", WaterFlow=unreal.Vector.static_struct())
-for path, names in (("%s", ("Swimming", "WaterLevel", "RippleWait", "ClimbLeft", "WaterFlow")), ("%s", ("Swimming",))):
+kinds = dict(Swimming="bool", WaterLevel="real", RippleWait="real", ClimbLeft="real", WaterFlow=unreal.Vector.static_struct(), Fast="real", Push="real", Turn="real")
+for path, names in (("%s", ("Swimming", "WaterLevel", "RippleWait", "ClimbLeft", "WaterFlow", "Fast", "Push", "Turn")), ("%s", ("Swimming",))):
     blueprint = unreal.load_asset(path)
     there = [str(n) for n in edit.list_member_variable_names(blueprint)]
     for name in names:
@@ -22,6 +23,9 @@ for path, names in (("%s", ("Swimming", "WaterLevel", "RippleWait", "ClimbLeft",
             kind = kinds[name]
             edit.add_member_variable(blueprint, name, edit.get_basic_type_by_name(kind) if isinstance(kind, str) else edit.get_struct_type(kind))
     edit.compile_blueprint(blueprint)
+    if "Fast" in names:
+        figure = unreal.get_default_object(edit.generated_class(blueprint))
+        [figure.set_editor_property(n, v) for n, v in (("Fast", 550.0), ("Push", 1800.0), ("Turn", 500.0))]
 "variables ready"
 ''' % (FIGURE, MOVES)
 
@@ -29,7 +33,7 @@ SAVE = '''
 import unreal
 for path in ("%s", "%s", "/Game/Swim/Ripple"):
     unreal.BlueprintEditorLibrary.compile_blueprint(unreal.load_asset(path))
-[unreal.EditorAssetLibrary.save_asset(path) for path in ("%s", "%s", "/Game/Swim/Ripple")]
+[unreal.EditorAssetLibrary.save_asset(path, only_if_is_dirty=False) for path in ("%s", "%s", "/Game/Swim/Ripple")]
 ''' % (FIGURE, MOVES, FIGURE, MOVES)
 
 # The middle of the figure floats 41 below the surface, so the water stands at the chin.
@@ -42,8 +46,8 @@ LOGIC = '''
   (set `self.ClimbLeft` 0.0)
   (`MovementComponent.SetPlaneConstraintEnabled` :`self` (`self.CharacterMovement`) :`bEnabled` false)
   (`CharacterMovementComponent.SetMovementMode` :`self` (`self.CharacterMovement`) :`NewMovementMode` (select `bool` On :`false` "MOVE_Falling" :`true` "MOVE_Flying" :!type "EMovementMode Enum"))
-  (set `CharacterMovementComponent.MaxAcceleration` (`self.CharacterMovement`) (select `bool` On :`false` 1800.0 :`true` 500.0))
-  (set `CharacterMovementComponent.RotationRate` (`self.CharacterMovement`) (`KismetMathLibrary.MakeRotator` 0.0 0.0 (select `bool` On :`false` 500.0 :`true` 170.0))))
+  (set `CharacterMovementComponent.MaxAcceleration` (`self.CharacterMovement`) (select `bool` On :`false` (`self.Push`) :`true` 500.0))
+  (set `CharacterMovementComponent.RotationRate` (`self.CharacterMovement`) (`KismetMathLibrary.MakeRotator` 0.0 0.0 (select `bool` On :`false` (`self.Turn`) :`true` 170.0))))
 
 (event `ClimbOut`
   (bind place (`self.K2_GetActorLocation`))
@@ -109,7 +113,7 @@ LOGIC = '''
         (if (> (`self.ClimbLeft`) 0.0)
           (set `MovementComponent.Velocity` (`self.CharacterMovement`) (+ (* (`self.GetActorForwardVector`) 260.0) (`KismetMathLibrary.MakeVector` 0.0 0.0 (.z speed)))))
         ; Water up to the chest slows the walk
-        (set `CharacterMovementComponent.MaxWalkSpeed` (`self.CharacterMovement`) (`KismetMathLibrary.MapRangeClamped` (- (`self.WaterLevel`) (.z here)) -70.0 50.0 550.0 200.0))))))
+        (set `CharacterMovementComponent.MaxWalkSpeed` (`self.CharacterMovement`) (`KismetMathLibrary.MapRangeClamped` (- (`self.WaterLevel`) (.z here)) -70.0 50.0 (`self.Fast`) (* (`self.Fast`) 0.36)))))))
 '''
 
 

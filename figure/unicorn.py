@@ -62,7 +62,9 @@ def main():
     for actor in actors.get_all_level_actors():
         if actor.get_actor_label().startswith("Unicorn"):
             actors.destroy_actor(actor)
-    bring()
+    source, asset = os.path.join(ROOT, "../sources/unicorn/unicorn_bones.glb"), os.path.join(ROOT, "Content/Unicorn/unicorn_bones.uasset")
+    if not os.path.exists(asset) or os.path.getmtime(asset) < os.path.getmtime(source):         # the big file only when it has changed
+        bring()
     mesh = next(a for a in map(store.load_asset, store.list_assets(FOLDER)) if isinstance(a, unreal.SkeletalMesh))
     nanite = mesh.get_editor_property("nanite_settings")
     nanite.enabled = True

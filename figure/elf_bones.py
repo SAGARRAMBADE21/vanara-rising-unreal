@@ -395,6 +395,77 @@ def write(file, parts, rest, names, parent):
         out.write(blob)
 
 
+def finer(mesh, faces):
+    """Splits the chosen triangles into four and rounds them a little by the direction of the surface; triangles beside them are
+    split where they touch, so that no gap opens. Returns the mesh and, for every new triangle, the one it came from."""
+    p, n, uv, tri, train = (mesh[k] for k in ("P", "N", "U", "I", "train"))
+    tri = tri.astype("i8")
+    edge = np.stack([tri, np.roll(tri, -1, 1)], -1)                                  # triangle, side, two points
+    low, high = edge.min(-1), edge.max(-1)
+    key = low * len(p) + high
+    # points that lie on the same place belong together, though the picture has a seam there
+    _, same = np.unique(np.round(p / 2e-6).astype("i8"), axis=0, return_inverse=True)
+    same = same.ravel()
+    place = np.minimum(same[edge[..., 0]], same[edge[..., 1]]) * (same.max() + 1) + np.maximum(same[edge[..., 0]], same[edge[..., 1]])
+    split = np.isin(place, np.unique(place[faces]))
+    cut, where = np.unique(key[split], return_inverse=True)
+    a, b = cut // len(p), cut % len(p)
+    ground = np.zeros((same.max() + 1, 3))
+    np.add.at(ground, same, n)
+    ground = (ground / (np.linalg.norm(ground, axis=1)[:, None] + 1e-12))[same]      # one direction per place, so both sides of a seam move alike
+    middle = (p[a] + p[b]) / 2
+    onto = lambda i: middle - ((middle - p[i]) * ground[i]).sum(1)[:, None] * ground[i]
+    smooth = (ground[a] * ground[b]).sum(1) > .5                                      # sharp hems stay sharp
+    round_ = np.where(smooth[:, None], middle * .4 + (onto(a) + onto(b)) * .3, middle)
+    seam = np.abs(uv[a] - uv[b]).max(1) > .5
+    new = np.full(tri.shape, -1)
+    new[split] = where.ravel() + len(p)
+    out, parent = [tri[~split.any(1)]], [np.where(~split.any(1))[0]]
+    for turn in range(3):
+        t, m = np.roll(tri, -turn, 1), np.roll(new, -turn, 1)
+        s = m >= 0
+        one, two = s[:, 0] & ~s[:, 1] & ~s[:, 2], s[:, 0] & s[:, 1] & ~s[:, 2]
+        rows = lambda k, *corners: (out.append(np.stack([c[k] for c in corners], 1)), parent.append(np.where(k)[0]))
+        rows(one, t[:, 0], m[:, 0], t[:, 2]), rows(one, m[:, 0], t[:, 1], t[:, 2])
+        rows(two, t[:, 0], m[:, 0], t[:, 2]), rows(two, m[:, 0], m[:, 1], t[:, 2]), rows(two, m[:, 0], t[:, 1], m[:, 1])
+    all_ = (new >= 0).all(1)
+    t, m = tri[all_], new[all_]
+    for corners in ((t[:, 0], m[:, 0], m[:, 2]), (m[:, 0], t[:, 1], m[:, 1]), (m[:, 2], m[:, 1], t[:, 2]), (m[:, 0], m[:, 1], m[:, 2])):
+        out.append(np.stack(corners, 1)), parent.append(np.where(all_)[0])
+    direction = n[a] + n[b]
+    direction = direction / (np.linalg.norm(direction, axis=1)[:, None] + 1e-12)
+    if seam.any():
+        print(f"{seam.sum()} new points lie on a wrap of the picture")
+    return dict(P=np.r_[p, round_].astype("f4"), N=np.r_[n, direction].astype("f4"), U=np.r_[uv, (uv[a] + uv[b]) / 2].astype("f4"),
+                I=np.concatenate(out).astype("u4"), train=np.r_[train, train[a] & train[b]]), np.concatenate(parent)
+
+
+def calm(points, faces, weights):
+    """Single points that hang on another bone than all their neighbours make thin spikes when she moves: they take over what their neighbours have."""
+    from scipy.sparse import coo_matrix, diags
+    _, same = np.unique(np.round(points / 2e-4).astype("i8"), axis=0, return_inverse=True)
+    t = same.ravel()[faces.astype("i8")]
+    a, b = np.concatenate([t[:, 0], t[:, 1], t[:, 2]]), np.concatenate([t[:, 1], t[:, 2], t[:, 0]])
+    n = same.max() + 1
+    near = coo_matrix((np.ones(2 * len(a), "f4"), (np.r_[a, b], np.r_[b, a])), shape=(n, n)).tocsr()
+    near.data[:] = 1
+    near = diags((1 / np.maximum(np.asarray(near.sum(1)).ravel(), 1)).astype("f4")) @ near
+    first = np.zeros(n, "i8")
+    first[same.ravel()] = np.arange(len(points))
+    w, changed = weights[first].astype("f4"), np.zeros(n, bool)
+    for _ in range(12):
+        round_ = near @ w
+        odd = np.abs(round_ - w).sum(1) > .55
+        if not odd.any():
+            break
+        w[odd] = round_[odd]
+        changed |= odd
+    hit = changed[same.ravel()]
+    weights[hit] = w[same.ravel()[hit]]
+    print(f"{hit.sum()} points hung on the wrong bone")
+    return weights
+
+
 def fuller_chest(points, normals, weights, names):
     """The owner wanted the chest a little fuller. The front of the bodice moves outward as one piece, leaves and all, so that
     nothing cuts through anything else. What hangs on the arms, the neck or the head stays where it is."""
@@ -432,14 +503,20 @@ def main():
     there, copy_faces, joint, share, joints, names, parent = read_tripo()
     mesh = np.load(SOURCE / ("elf_light.npz" if "light" in sys.argv else "elf_free.npz"))
     mesh = {k: mesh[k] for k in mesh.files}
+    whole_head = "light" not in sys.argv                 # the face was fitted to the full surface
+    face = np.load(SOURCE / "face.npz") if whole_head else None
+    gone = face["gone"] if whole_head else None
+    if whole_head:                                       # the owner wanted more triangles in the long skirt: its were twice as wide as those of the body
+        mesh, came = finer(mesh, mesh["train"][mesh["I"].astype("i8")].all(1))
+        gone = gone[came]
     rest, bring, x = make_bones(joints, names, parent)
     weights = take_weights(mesh["P"], mesh["N"], there, copy_faces, joint, share, len(names))
+    weights = calm(mesh["P"] * TALL, mesh["I"], weights)
     parts = []
-    if "light" not in sys.argv:                          # the face was fitted to the full surface
-        face = np.load(SOURCE / "face.npz")
-        old = np.unique(mesh["I"][face["gone"]])         # her old neck and head say how the new neck moves
+    if whole_head:
+        old = np.unique(mesh["I"][gone])                 # her old neck and head say how the new neck moves
         parts = put_on_face(face, mesh["P"][old], weights[old], rest @ bring, names)
-        mesh["I"] = mesh["I"][~face["gone"]]
+        mesh["I"] = mesh["I"][~gone]
     points, normals, more = fuller_chest(unreal(mesh["P"]), mesh["N"][:, [0, 2, 1]].astype("f8"), weights, names)
     print(f"chest: {(more > .1).sum()} points moved, at most {more.max():.1f} cm")
     points, normals, weights, new, places, above = hang_train(points, normals, weights, mesh["train"], rest, bring, x, names)

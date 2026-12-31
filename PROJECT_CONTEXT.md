@@ -43,13 +43,13 @@ measured heights, scans ──> Python scripts ──> small data files (JSON, P
 | `mouth/` | joins the spot to the valley's east edge: the land between, more boulders and plants, river, backdrop with a hole |
 | `sky/` | the five skies |
 | `check/` | tests in the running game |
-| `figure/` | `swim.py` makes the swimming strokes. `elf_poses.py`, `elf_bones.py`, `elf.py`, `elf_look.py` (in this order) give the elf her skeleton, face and neck, bring her into Unreal and take pictures; `bridge.py` opens her stage; `elf_play.py` makes her the player, or the plain figure again. `hanuman/` and `characters/` are stopped trials, not used |
+| `figure/` | `swim.py` makes the swimming strokes. `elf_poses.py`, `elf_bones.py`, `elf.py`, `elf_look.py` (in this order) give the elf her skeleton, face and neck, bring her into Unreal and take pictures; `bridge.py` opens her stage; `elf_play.py` makes her the player, or the plain figure again. The unicorn: `unicorn_bones.py`, `unicorn_moves.py`, `ride_fit.py`, `ride.py`, then `unicorn.py` in Unreal, `unicorn_look.py` for pictures; `unicorn_shape.py` holds its bones. `hanuman/` and `characters/` are stopped trials, not used |
 | `review/` | plan, blueprint, list of asset sources, pictures |
 | `Config/` | project settings: graphics memory limits, start level, default quality |
 | `Content/` (not in git, 5.3 GB) | Unreal assets, see below |
 | `Saved/` (not in git) | Unreal's logs, screenshots and saves, and the scripts' intermediate files |
 
-In `Content/`, made by our scripts: `Maps`, `__ExternalActors__` (the actors of `Valley`), `Ground`, `Far`, `Water`, `Snow`, `Physics`, `Swim`, `Corner`, `Mouth`, `Sky`, `Elf`. Bought or free packs: `Megaplant_Library`, `PN_*`, `Fab`, `Scans`. From Unreal's template: `Characters`, `Input`, `ThirdPerson`.
+In `Content/`, made by our scripts: `Maps`, `__ExternalActors__` (the actors of `Valley`), `Ground`, `Far`, `Water`, `Snow`, `Physics`, `Swim`, `Corner`, `Mouth`, `Sky`, `Elf`, `Unicorn`. Bought or free packs: `Megaplant_Library`, `PN_*`, `Fab`, `Scans`. From Unreal's template: `Characters`, `Input`, `ThirdPerson`.
 
 Outside this folder, beside it: `../sources` (scans and measured maps, 4.7 GB) and `../tools` (Blender). `ground/`, `plants/` and `corner/land.py` read from `../sources`.
 
@@ -66,6 +66,7 @@ Outside this folder, beside it: `../sources` (scans and measured maps, 4.7 GB) a
 - **Start:** game mode `BP_ThirdPersonGameMode`, figure `BP_ThirdPersonCharacter`, controller `BP_ThirdPersonPlayerController`, all in `/Game/ThirdPerson/Blueprints`. The picture stays black for 4 seconds until the grass has grown, then fades in (`unreal/opening.py`).
 - **Controls:** W A S D or arrow keys to move, mouse to look, space to jump. Gamepad: left stick, right stick, lower face button. P opens and closes the menu during the game; Esc too, but not in the editor, where it ends the game.
 - **Walking:** 5.5 m/s, slower in water up to the chest (`unreal/figure.py`, `unreal/swim.py`). Trunks are solid: unseen cylinders placed along the measured stems. Unseen walls stand at the edges (`unreal/walk.py`).
+- **Riding:** E mounts and dismounts the unicorn or calls it (`unreal/ride.py`). The player stays the same blueprint: the unicorn is a second mesh in it, `Unicorn`, and the elf hangs on its bone `saddle`; the one that waits is the actor `/Game/Unicorn/BP_Unicorn`. `Fast`, `Push` and `Turn` hold speed, acceleration and turning. After `unreal/figure.py` or `unreal/swim.py` run `unreal/ride.py` and `unreal/opening.py` again.
 - **Swimming:** begins where the water is about 1.5 m deep. Front crawl when moving, treading water when not, the river carries the figure along. Space does nothing in open water; at a bank the figure pulls itself out (`unreal/swim.py`).
 - **Physics (valley):** 394 loose stones, blocks and branches with real weights, 12 floating logs (`unreal/physics.py`). Their resting places are in `physics/rest.json`.
 - **Bending plants:** small plants and grass lean away from the figure in both levels; trees, bracken ferns, bulrushes and snowy plants do not. The actor `/Game/Corner/Bend/Wake` writes the figure's place into the parameter collection `/Game/Corner/Bend/Figure` every frame; copies of the plant materials read it (`corner/bend.py`, `corner/bend_actor.py`, `unreal/bend.py` for the valley). The game mode puts the actor into every level that has none.

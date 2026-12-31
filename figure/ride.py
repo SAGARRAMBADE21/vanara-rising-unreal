@@ -40,7 +40,33 @@ SEAT = 11.0                                                       # her hips abo
 CHAINS = ("a", "b", "c", "d", "e", "f", "g", "h")
 
 
-def seat(t, much):
+def start_angles():
+    """For every chain and piece of the train: how far it is lifted backwards, and turned outwards. Fitted to the unicorn by figure/ride_fit.py."""
+    out = np.zeros((8, 4, 2))
+    for i, c in enumerate(CHAINS):
+        a = rest[f"train_{c}_01"][0] - rest["pelvis"][0]
+        behind = np.clip(-a[1] / (np.hypot(a[0], a[1]) + 1e-6), 0, 1)
+        for j in range(4):
+            out[i, j] = ((88, 84, 62, 25)[j] * behind + (25, 12, 4, 0)[j] * (1 - behind), np.sign(a[0]) * (1 - behind) * (30, 14, 4, 0)[j])
+    return out
+
+
+FITTED = HERE / "figure/ride_train.json"
+
+
+def begins(hips_turn):
+    """Where each chain of the train begins while she sits, seen from the hips: standing it hangs a hand below them, which would be
+    inside the unicorn; so it moves up under the leaves of her belt."""
+    out = []
+    for c in CHAINS:
+        a = rest[f"train_{c}_01"][0] - rest["pelvis"][0]
+        behind = np.clip(-a[1] / (np.hypot(a[0], a[1]) + 1e-6), 0, 1)
+        shift = np.array([np.sign(a[0]) * 5 * (1 - behind), -5 * behind, 10 + 8 * behind])
+        out.append(local[f"train_{c}_01"][0] + hips_turn.inv().apply(shift))
+    return np.array(out)
+
+
+def seat(t, much, angles=None):
     """much: 0 calm, 1 in a gallop: she leans forward and rises and falls against the back of the unicorn."""
     pose = swim.Pose()
     w = 2 * np.pi * t
@@ -65,23 +91,19 @@ def seat(t, much):
         pose.set(f"foot_{s}", turn(Z, -out * 14) * turn(X, 6))
         pose.set(f"ball_{s}", turn(Z, -out * 14) * turn(X, 4))
     got = pose.out()
-    # the train: the chains behind her lie on the back and fall over the croup; those at her sides hang down along the flanks
-    hips_turn, hips_at = pose.way["pelvis"], pose.at["pelvis"]
-    for c in CHAINS:
-        a = rest[f"train_{c}_01"][0] - rest["pelvis"][0]
-        side, back = a[0], -a[1]
-        behind = np.clip(back / (np.hypot(side, back) + 1e-6), 0, 1)
-        whole = hips_turn
+    # the train lies on the back and falls over the croup; in a gallop the wind lifts it
+    if angles is None:
+        angles = np.array(json.loads(FITTED.read_text())) if FITTED.exists() else start_angles()
+    hips_turn = pose.way["pelvis"]
+    first = begins(hips_turn)
+    for i, c in enumerate(CHAINS):
+        mother = hips_turn
         for j in range(4):
             name = f"train_{c}_0{j + 1}"
-            lift = (78, 78, 40, 12)[j] * behind + (14, 4, 0, 0)[j] * (1 - behind)                       # how far this piece is lifted backwards
-            wide = np.sign(side) * (1 - behind) * (26, 10, 0, 0)[j]
-            flow = much * (8 * np.sin(w - .7 * j) + 10) + 1.5 * np.sin(w - .7 * j)
-            mine = turn(Y, wide) * turn(X, -(lift + flow)) * rest[name][1]
-            mother = hips_turn * R.identity() if j == 0 else before
-            where = local[name][0]
-            got[name] = np.r_[where, (mother.inv() * mine).as_quat()]
-            before = mine
+            flow = much * (7 * np.sin(w - .7 * j) + 11) + (1 - much) * .8 * (1 + np.sin(w - .7 * j))         # only ever away from the back
+            mine = turn(Y, angles[i, j, 1]) * turn(X, -(angles[i, j, 0] + flow)) * rest[name][1]
+            got[name] = np.r_[first[i] if j == 0 else local[name][0], (mother.inv() * mine).as_quat()]
+            mother = mine
     return got
 
 
