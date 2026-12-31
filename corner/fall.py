@@ -1,5 +1,5 @@
 """The test spot, step 4: the scanned rocks fall on the land and roll until they lie. Blender's rigid bodies, so nothing hangs in the air and heaps rest on each other.
-blender -b --python corner/fall.py [-- north|south] -> corner/rocks.json, or rocks_north.json / rocks_south.json for the hills behind: [rock, x, y, z (metres), quaternion x y z w, size]"""
+blender -b --python corner/fall.py [-- north|south|tower] -> corner/rocks.json, or rocks_north.json / rocks_south.json for the hills behind, rocks_tower.json for the heap at the foot of the rock tower: [rock, x, y, z (metres), quaternion x y z w, size]"""
 import json, math, os, sys
 import bpy
 import numpy as np
@@ -9,8 +9,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 z = np.load(os.path.join(ROOT, "Saved/corner_z.npy")); H = 504
-rocks = json.load(open(os.path.join(ROOT, "Saved/corner/rocks_mesh.json"))); PART = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else ""; rng = np.random.default_rng({"": 5, "north": 11, "south": 12}[PART])
-X0, X1, Y0, Y1 = {"": (-62, 62, -62, 62), "north": (-125, 75, -165, -12), "south": (-75, 105, 14, 150)}[PART]      # metres of land
+rocks = json.load(open(os.path.join(ROOT, "Saved/corner/rocks_mesh.json"))); PART = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else ""; rng = np.random.default_rng({"": 5, "north": 11, "south": 12, "tower": 3}[PART])
+X0, X1, Y0, Y1 = {"": (-62, 62, -62, 62), "north": (-125, 75, -165, -12), "south": (-75, 105, 14, 150), "tower": (-20, 48, -62, -8)}[PART]      # metres of land
 g = z[H + Y0:H + Y1 + 1, H + X0:H + X1 + 1]; n, rows = X1 - X0 + 1, Y1 - Y0 + 1
 V = [(x + X0, -(y + Y0), float(g[y, x])) for y in range(rows) for x in range(n)]; F = [(y * n + x, (y + 1) * n + x, (y + 1) * n + x + 1, y * n + x + 1) for y in range(rows - 1) for x in range(n - 1)]
 me = bpy.data.meshes.new("land"); me.from_pydata(V, [], F); land = bpy.data.objects.new("land", me); sc.collection.objects.link(land)
@@ -36,7 +36,19 @@ def drop(kind, x, y, long_, up, flat=True):
     o.location = (x, -y, at(x, y) + long_ * .45 + up); bpy.context.view_layer.update(); body(o, "ACTIVE", "CONVEX_HULL", max(.05, long_ ** 3 * .4)); made.append((o, kind, s)); return o
 pick = lambda a: a[rng.integers(len(a))]
 u = lambda a, b: float(rng.uniform(a, b))
-if not PART:
+if PART == "tower":                                                           # the big scanned cliff stands; what lies already stays where it is, new rocks fall round its foot
+    TOWER = json.load(open(os.path.join(ROOT, "corner/tower.json"))); r, (tx, ty, tz, turn, ts) = rocks[TOWER["kind"]], TOWER["at"]
+    def fixed(name, r, place, shape):
+        m = bpy.data.meshes.new(name); m.from_pydata([(a, -b, c) for a, b, c in r["v"]], [], np.array(r["f"]).reshape(-1, 3).tolist()); o = bpy.data.objects.new(name, m); sc.collection.objects.link(o); o.matrix_world = place; bpy.context.view_layer.update(); body(o, "PASSIVE", shape)
+    fixed("tower", r, Matrix.Translation((tx, -ty, tz)) @ Matrix.Rotation(-math.radians(turn), 4, "Z") @ Matrix.Scale(ts, 4), "MESH")
+    for f in ("rocks", "rocks_north"):
+        for i, (k, x, y, h, qx, qy, qz, qw, s) in enumerate(json.load(open(os.path.join(ROOT, f"corner/{f}.json")))):
+            if X0 < x < X1 and Y0 < y < Y1: fixed(f"{f}{i}", rocks[k], Matrix.Translation((x, -y, h)) @ Quaternion((qw, -qx, qy, -qz)).to_matrix().to_4x4() @ Matrix.Scale(s, 4), "CONVEX_HULL")
+    for n_, low, high, off, up in ((9, 2.6, 5.0, 2.2, .5), (24, .9, 2.4, 2.0, 1.5), (34, .3, .95, 2.6, 1.0)):
+        for _ in range(n_):
+            a = u(0, 6.283); c, s_ = math.cos(math.radians(turn)), math.sin(math.radians(turn)); reach = 1 / math.hypot(math.cos(a) / 9.2, math.sin(a) / 6.4) + abs(rng.normal(0, off)); lx, ly = reach * math.cos(a), reach * math.sin(a)
+            drop(pick(CLOSED if low > .5 else SMALL), tx + lx * c - ly * s_, ty + lx * s_ + ly * c, u(low, high), up, low > 2)
+elif not PART:
     # the giants: a heap on the south bank, a block as big as a house in the north, three in the water
     for x, y, l, up in ((6, 13, 8.5, 0), (15, 17, 7.5, 1), (-3, 17, 7.0, 1), (9, 21, 8.0, 5), (2, 24, 6.0, 7), (22, 13, 5.5, 1), (-13, 14, 6.0, 0), (-20, 18, 7.0, 1), (-9, 23, 6.5, 6), (28, 20, 7.0, 2),
                         (-19, -15, 8.0, 0), (-26, -19, 6.0, 1), (-13, -19, 5.0, 3), (17, -15, 4.6, 0), (27, -17, 6.5, 0), (-9, .5, 4.6, 0), (4, -2.5, 3.4, 0), (20, 1.5, 5.0, 0), (-25, 3, 3.8, 0)):

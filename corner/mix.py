@@ -12,8 +12,8 @@ for n in unreal.ObjectIterator(unreal.MaterialExpressionLandscapeGrassOutput):
     if n.get_outermost() == m.get_outermost():
         rows = []
         for g in n.get_editor_property("grass_types"):                   # Unreal hands out copies
-            if str(g.get_editor_property("name")) in ("Thicket", "Cassia"):
-                g.set_editor_property("grass_type", empty)
+            name = str(g.get_editor_property("name"))
+            g.set_editor_property("grass_type", empty if name in ("Thicket", "Cassia") else unreal.load_asset("/Game/Corner/Grass/" + name))      # from corner/grass.py
             rows.append(g)
         n.set_editor_property("grass_types", rows)
         done.append([[str(g.get_editor_property("name")), g.get_editor_property("grass_type").get_path_name()] for g in n.get_editor_property("grass_types")])

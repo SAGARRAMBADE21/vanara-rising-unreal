@@ -9,7 +9,9 @@ z = np.load("Saved/corner_z.npy"); N = len(z); H = N // 2; m = np.load("Saved/co
 cover = dict(zip("cliff layered mossy heights forest meadow leaves shade pebbles stony earth".split(), m["cover"] / np.float32(255)))
 shore, depth, broad = m["shore"], m["depth"], m["broad"]; gy, gx = np.gradient(nd.gaussian_filter(z, 1))
 size_of = {k: np.ptp(np.array(v["v"]), axis=0) for k, v in json.load(open("Saved/corner/rocks_mesh.json")).items()}
-rocks = [r for f in ("rocks", "rocks_north", "rocks_south") for r in json.load(open(f"corner/{f}.json"))]
+rocks = [r for f in ("rocks", "rocks_north", "rocks_south", "rocks_tower") for r in json.load(open(f"corner/{f}.json"))]
+tower = json.load(open("corner/tower.json")); tx, ty, _, turn, big = tower["at"]; size_of["foot"] = np.array([1, 1, 1]); turn = np.radians(turn)
+rocks += [["foot", tx + d * np.cos(turn) - e * np.sin(turn), ty + d * np.sin(turn) + e * np.cos(turn), 0, 0, 0, 0, 1, 9.5 * big] for d in (-5, 0, 5) for e in (-1.5, 1.5)]      # nothing grows inside the tower
 where = cKDTree([r[1:3] for r in rocks]); radius = np.array([size_of[r[0]][:2].max() * r[8] / 2 for r in rocks])
 
 
@@ -69,7 +71,7 @@ out["root"] = lie(grow(24, (.3 * wood + .4 * step(10, 5, shore)) * flat(18, 28),
 KIND = {"castor": (.45, 1.1, 5, 1.7, .35, .02, .15, 0), "cassia": (.45, 1.0, 6, 1.6, .6, .35, .1, .1), "taro": (.7, 1.6, 9, 1.3, .15, .5, 2.2, 0), "gold": (.8, 1.7, 7, 1.2, .1, .7, .3, .2),
         "rosette": (1.0, 2.2, 9, 1.2, .5, .6, .2, 1.2), "youngbanana": (.55, 1.05, 4, 1.8, .5, .3, .9, 0), "leafy": (.7, 1.4, 5, 1.6, .6, .7, .2, .5), "herb": (1.8, 3.6, 14, 1.5, 1.2, .1, .3, .5),
         "anthurium": (1.0, 2.1, 7, 1.1, 0, 1.0, .5, .3), "calathea": (1.1, 2.3, 9, 1.1, 0, 1.0, .5, .1), "nettle": (3.0, 5.5, 14, 1.2, .5, .7, .3, .2), "blossom": (1.3, 2.4, 22, 1.5, 1.1, .15, .2, .2),
-        "smallfern": (1.2, 2.6, 12, 1.4, .1, 1.3, .7, 1.0), "daisy": (.4, .85, 3, 1.5, .7, 0, .1, .8)}
+        "smallfern": (1.2, 3.1, 14, 1.5, .15, 2.4, 1.0, 1.4), "daisy": (.4, .85, 3, 1.5, .7, 0, .1, .8)}
 name = list(KIND); like = np.array([KIND[k][4:] for k in name]); mates = np.array([KIND[k][1] * (1 if k in ("castor", "cassia", "youngbanana", "leafy", "daisy") else 0) > 0 for k in name])
 gap, reach = 3.9, 175; n = int(2 * reach / gap); r, q = np.mgrid[0:n, 0:n]
 sx, sy = (((v + rng.uniform(.05, .95, v.shape)) * gap) - reach for v in (q + .0, r + .0)); lead = np.full((n, n), -1); rows = {k: [] for k in name}
@@ -89,6 +91,7 @@ for k in name:
     v = np.concatenate(rows[k]); i, j = np.rint(v[:, 1] + H).astype(int), np.rint(v[:, 0] + H).astype(int); d, near = where.query(v[:, :2], 6)
     v = v[(d > radius[near] * .85).all(1) & (stem.query(v[:, :2])[0] > .45) & (C["pebbles"][i, j] < .5) & (broad[i, j] < 42)]
     v[:, 2] = nd.map_coordinates(z, (v[:, 1] + H, v[:, 0] + H), order=1) - .04; out[k] = v
+del out["fern"], out["bulrush"]                                                            # animated models that cannot bend when the figure walks through them; the small ferns and the reeds can
 for k, v in out.items():                                                               # nothing but water plants stands in the river or at its edge
     if k not in ("reed", "bulrush", "weed"):
         v = np.asarray(v); out[k] = v[depth[np.rint(v[:, 1] + H).astype(int), np.rint(v[:, 0] + H).astype(int)] < -.25]

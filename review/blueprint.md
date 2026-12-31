@@ -18,7 +18,7 @@ Drawn on 31 December 2026, before anything was built. The owner said yes to the 
 | For | Source | Price | State |
 | --- | --- | --- | --- |
 | Shape of the land | US Geological Survey, Joshua Tree, 1 m | free, public domain | downloaded, 16 MB |
-| Cliffs, cave walls and cave roofs | Megascans: [Massive Nordic Coastal Cliff](https://www.fab.com/listings/08fc1d81-3d5b-463c-9110-bb95dfa6c53f) (15 x 21 x 15 m, downloaded, not placed yet), [Huge Nordic Coastal Cliff](https://www.fab.com/listings/b8f36286-30a9-4ed9-a770-bf27023505c1), [Nordic Forest Cliff Large](https://www.fab.com/listings/3a67a52f-0d3c-4f84-aa60-67b771062e0a) | free | the first one downloaded |
+| Cliffs, cave walls and cave roofs | Megascans: [Massive Nordic Coastal Cliff](https://www.fab.com/listings/08fc1d81-3d5b-463c-9110-bb95dfa6c53f) (15 x 21 x 15 m, stands in the test spot as the rock tower), [Huge Nordic Coastal Cliff](https://www.fab.com/listings/b8f36286-30a9-4ed9-a770-bf27023505c1), [Nordic Forest Cliff Large](https://www.fab.com/listings/3a67a52f-0d3c-4f84-aa60-67b771062e0a) | free | the first one downloaded |
 | Boulders | Megascans: Mossy Forest Boulder A and B, Nordic Beach Boulder, Tundra Lichened Boulder, Nordic Forest Rock Large. The three pieces of the first list turned out to be only 1 to 3 m and flat; these are round like the granite of Hampi and sharp enough to be 4 to 9 m large | free | downloaded; the last one is not placed yet |
 | Bamboo, bananas, ferns, trees, grass, reeds | already in the first valley | free | ready |
 | Temple walls | Megascans: [Ancient Temple Wall](https://www.fab.com/listings/8eafe1dd-4631-4308-acfd-bfc69c56a498), [Ancient Temple Stone](https://www.fab.com/listings/677a5a0d-aac5-4104-a791-f1d16671715d); scans of real temples in Karnataka by Perspectiv: [Belur](https://sketchfab.com/3d-models/belur-pathaleshwaraswamy-temple-wall-aac698c1c989458eba21db12c190a58f), [Aralaguppe](https://sketchfab.com/3d-models/channakeshwara-temple-wall-3d-scan-874fda1f754248659c84605dccc66e79) | free; the Karnataka scans need a credit line (CC BY) | not downloaded yet |
@@ -37,12 +37,18 @@ Still open: a scanned banyan tree and a coconut palm. No free one has been found
 A level of its own, `/Game/Maps/Corner`; nothing of the first valley was changed. Its scripts are in the folder `corner`.
 
 - **Land:** the real gap between two boulder hills in Joshua Tree, 1 km wide, one height per metre, with a river cut into the dry stream bed.
-- **Rocks:** 616 scanned rocks. None was set by hand: they fell on the land and rolled until they lay (rigid bodies in Blender). A check finds every rock that touches neither the land nor another rock; there is none.
+- **Rocks:** 681 scanned rocks. None was set by hand: they fell on the land and rolled until they lay (rigid bodies in Blender). A check finds every rock that touches neither the land nor another rock; there is none.
 - **Plants:** the kinds of the first valley. The low ones grow in clumps: one of 14 kinds leads, two others mix in, and the next clump is led by another kind. A check finds trees that stand in the water; there is none.
 - **Water:** clear green river water instead of the valley's turquoise.
 - **Light:** the sun stands where the whole spot is lit.
 - **Played on the RTX 5050 laptop:** walking on both banks and swimming across work. About 39 pictures a second; about 22 when the laptop was hot and its graphics chip slowed itself down.
-- **Open:** after the start of the game the grass needs about 10 seconds to appear. The cliff piece is not placed yet.
+- **Grass:** complete 4 seconds after the start, as the picture fades in; before, it took 12. Unreal makes one patch of grass per frame, and this land now has its own short list of grass models.
+- **Plants give way:** small plants, flowers and grass bend away from the figure and swing back behind it. Only this land's own copies of the materials do that; the first valley is unchanged.
+- **The rock tower:** the big scanned cliff stands on the north bank, its foot in the ground, with 65 fallen rocks around it.
+
+![Plants bend away from the figure](corner_bend.jpg)
+
+![The rock tower across the river](corner_tower.jpg)
 
 ## Order
 

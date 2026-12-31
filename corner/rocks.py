@@ -12,11 +12,17 @@ paths = {k: v["path"] for k, v in json.load(open(os.path.join(ROOT, "Saved", "co
 for a in actors.get_all_level_actors():
     if a.get_actor_label().startswith("Rock "):
         actors.destroy_actor(a)
-rows = [r for f in ("rocks", "rocks_north", "rocks_south") for r in json.load(open(os.path.join(ROOT, "corner", f + ".json")))]
+rows = [r for f in ("rocks", "rocks_north", "rocks_south", "rocks_tower") for r in json.load(open(os.path.join(ROOT, "corner", f + ".json")))]
 for i, (kind, x, y, z, qx, qy, qz, qw, s) in enumerate(rows):
     a = actors.spawn_actor_from_object(unreal.load_asset(paths[kind]), unreal.Vector(x * 100, y * 100, z * 100), unreal.Quat(qx, qy, qz, qw).rotator())
     a.set_actor_scale3d(unreal.Vector(s, s, s))
     a.set_actor_label(f"Rock {i:03d}")
     a.set_folder_path("Rocks")
+tower = json.load(open(os.path.join(ROOT, "corner", "tower.json")))              # the big scanned cliff, its foot in the ground
+x, y, z, turn, size = tower["at"]
+a = actors.spawn_actor_from_object(unreal.load_asset(paths[tower["kind"]]), unreal.Vector(x * 100, y * 100, z * 100), unreal.Rotator(0, 0, turn))
+a.set_actor_scale3d(unreal.Vector(size, size, size))
+a.set_actor_label("Rock tower")
+a.set_folder_path("Rocks")
 unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
 str(len(rows))
