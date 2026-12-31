@@ -319,6 +319,8 @@ def hang_train(points, normals, weights, train, rest, bring, joints, names):
 # --- writing -----------------------------------------------------------------------------------------------------
 
 def picture(name):
+    if isinstance(name, bytes):           # a finished picture, from figure/unicorn_bones.py
+        return name
     if name is None:                      # the closing skin has no roughness or relief of its own: even and matt
         out = io.BytesIO()
         Image.new("RGB", (8, 8), (255, 158, 0)).save(out, "PNG")
@@ -344,7 +346,7 @@ def write(file, parts, rest, names, parent):
         m = bones[i] if parent[i] < 0 else back[parent[i]] @ bones[i]
         kids = [int(c) for c in np.where(parent == i)[0]]
         nodes.append(dict(name=n, translation=m[:3, 3].tolist(), rotation=quaternion(m[:3, :3]).tolist(), **(dict(children=kids) if kids else {})))
-    nodes.append(dict(name="Elf", mesh=0, skin=0))
+    nodes.append(dict(name=file.stem, mesh=0, skin=0))
     views, blob, rows, images, materials, pieces = [], bytearray(), [], [], [], []
 
     def add(data, target=None):
@@ -357,15 +359,19 @@ def write(file, parts, rest, names, parent):
         return len(rows) - 1
 
     def image(name, source):
-        kind = "png" if source is None else {"jpg": "jpeg"}.get(source.split(".")[1], source.split(".")[1])
-        images.append(dict(name=name, bufferView=add(picture(source)), mimeType="image/" + kind))
+        data = picture(source)
+        images.append(dict(name=name, bufferView=add(data), mimeType="image/png" if data[:4] == b"\x89PNG" else "image/jpeg"))
         return dict(index=len(images) - 1)
 
     for material, pictures, points, normals, uv, faces, weights in parts:
-        joint = np.argsort(-weights, 1)[:, :4]
-        share = np.take_along_axis(weights, joint, 1)
-        share = np.round(share / share.sum(1, keepdims=True) * 65535).astype(int)
-        share[:, 0] += 65535 - share.sum(1)
+        joint, share = np.zeros((len(weights), 4), "u1"), np.zeros((len(weights), 4), "u2")
+        for at in range(0, len(weights), 200000):                  # in pieces: saves memory while Unreal is open
+            part = weights[at:at + 200000]
+            best = np.argsort(-part, 1)[:, :4]
+            some = np.take_along_axis(part, best, 1).astype("f8")
+            some = np.round(some / some.sum(1, keepdims=True) * 65535).astype(int)
+            some[:, 0] += 65535 - some.sum(1)
+            joint[at:at + 200000], share[at:at + 200000] = best, some
         normals = normals / (np.linalg.norm(normals, axis=1)[:, None] + 1e-9)
         p, n = (points[:, [0, 2, 1]] / 100).astype("<f4"), len(points)
         has = dict(POSITION=row(p.tobytes(), 5126, n, "VEC3", 34962, min=p.min(0).tolist(), max=p.max(0).tolist()),
@@ -379,13 +385,14 @@ def write(file, parts, rest, names, parent):
     root = names.index("root")
     held = row(back.transpose(0, 2, 1).astype("<f4").tobytes(), 5126, len(names), "MAT4")
     g = dict(asset=dict(version="2.0"), scene=0, scenes=[dict(nodes=[root, len(names)])], nodes=nodes,
-             skins=[dict(joints=list(range(len(names))), inverseBindMatrices=held, skeleton=root)], meshes=[dict(name="Elf", primitives=pieces)],
+             skins=[dict(joints=list(range(len(names))), inverseBindMatrices=held, skeleton=root)], meshes=[dict(name=file.stem, primitives=pieces)],
              materials=materials, textures=[dict(source=i) for i in range(len(images))], images=images, accessors=rows, bufferViews=views,
              buffers=[dict(byteLength=len(blob))])
     text = json.dumps(g).encode()
     text += b" " * (-len(text) % 4)
-    file.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(blob)) + struct.pack("<I4s", len(text), b"JSON") + text
-                     + struct.pack("<I4s", len(blob), b"BIN\0") + bytes(blob))
+    with open(file, "wb") as out:
+        out.write(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(blob)) + struct.pack("<I4s", len(text), b"JSON") + text + struct.pack("<I4s", len(blob), b"BIN\0"))
+        out.write(blob)
 
 
 def fuller_chest(points, normals, weights, names):

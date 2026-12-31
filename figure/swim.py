@@ -135,18 +135,25 @@ def tread(t):
     return pose.out()
 
 
-result = {}
-for name, make, seconds in (("Crawl", crawl, 1.2), ("Tread", tread, 2.4)):
-    frames = round(seconds * FPS)
-    poses = [make(i / frames) for i in range(frames + 1)]
-    tracks = {}
-    for b in PARENT:
-        k = np.array([p[b] for p in poses])
-        for i in range(1, len(k)):                                           # the shorter way round between two pictures
-            if k[i, 3:] @ k[i - 1, 3:] < 0:
-                k[i, 3:] *= -1
-        tracks[b] = np.round(k, 5).tolist()
-    result[name] = dict(frames=frames, tracks=tracks)
-    v = np.array([[p[b][3:] for b in PARENT] for p in poses])
-    print(name, frames, "pictures; largest turn from one to the next: %.0f degrees" % np.degrees(2 * np.arccos(np.clip(np.abs((v[1:] * v[:-1]).sum(-1)), 0, 1))).max())
-json.dump(result, open("Saved/swim.json", "w"))
+def save(moves, file):
+    """moves: (name, pose at a part of the cycle, seconds); also used by figure/ride.py."""
+    result = {}
+    for name, make, seconds in moves:
+        frames = round(seconds * FPS)
+        poses = [make(i / frames) for i in range(frames + 1)]
+        names = list(poses[0])
+        tracks = {}
+        for b in names:
+            k = np.array([p[b] for p in poses])
+            for i in range(1, len(k)):                                       # the shorter way round between two pictures
+                if k[i, 3:] @ k[i - 1, 3:] < 0:
+                    k[i, 3:] *= -1
+            tracks[b] = np.round(k, 5).tolist()
+        result[name] = dict(frames=frames, tracks=tracks)
+        v = np.array([[p[b][3:] for b in names] for p in poses])
+        print(name, frames, "pictures; largest turn from one to the next: %.0f degrees" % np.degrees(2 * np.arccos(np.clip(np.abs((v[1:] * v[:-1]).sum(-1)), 0, 1))).max())
+    json.dump(result, open(file, "w"))
+
+
+if __name__ == "__main__":
+    save((("Crawl", crawl, 1.2), ("Tread", tread, 2.4)), "Saved/swim.json")
