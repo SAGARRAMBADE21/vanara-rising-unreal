@@ -1,0 +1,84 @@
+# Progress
+
+Where the work stands. Update this file with every significant change, see [AGENTS.md](AGENTS.md). What the project is: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
+Last update: 31 December 2026.
+
+## Now in work: five skies and a menu
+
+The owner asked on 31 December for Day, Sunrise, Sunset, Night and Northern Lights, with a menu. The full wish:
+
+- Day keeps its look. Changes between skies take 3 to 5 seconds, without a restart.
+- The player chooses the sky before the game starts and in the pause menu, on cards with a preview picture.
+- Optional: the day goes round by itself, or a random sky at each start. The last choice is saved and comes back.
+- Only the look changes: controls, camera, movement and land stay as they are. It must run steadily.
+
+| Part | State |
+| --- | --- |
+| Shader for stars, moon, Milky Way, shooting stars, northern lights | works. Shooting stars were not seen in a picture yet |
+| Sky actor, table of the five skies, soft changes | works; a change from Day to Northern Lights over 4 seconds was clean in the valley, at 47 pictures a second afterwards |
+| Sunrise and Sunset | good in the test spot, not looked at in the valley |
+| Night, Northern Lights | seen in both levels, still being tuned |
+| Saving the choice | tested: the file is written and read back. Nothing in the game calls it yet |
+| Day going round, random sky | written, not tested |
+| Menu before the start and in the pause, preview cards | not begun |
+
+## Next steps
+
+1. Sky: get rid of the old daylight after a *sudden* change (see known problems). Make the forest floor at night a little brighter. Place moon and low sun so that they can be seen from the valley's starting point, where trees and mountains hide them.
+2. Look at all five skies in both levels, measure the speed of each, find a shooting star in a picture.
+3. Menu: a widget made with the tool `UMGEditor.WidgetBlueprintEditorSubsystem`, with five cards whose pictures come from the game, switches for the round of the day and the random sky, and buttons to go on, start again and quit. In the editor Esc ends the game, so the pause needs a second key there. The menu calls `Choose` and `Keep` of `/Game/Sky/Sky`.
+4. Test: choice before the start, pause, restart, change of level, saved choice after a restart.
+5. Then ask the owner whether the test spot `Corner` is approved.
+
+## Done
+
+- Valley: land, water, waterfall, ten scanned surfaces, about 373,000 trees and large plants, mixed kinds of land, snow, light, mountains out to 10 km.
+- Figure: walking, solid trunks, swimming with two strokes, climbing out at banks, rings and foam on the water.
+- Physics: loose stones and branches, floating logs.
+- Opening that waits for the grass. `play.cmd` for the game alone.
+- Test spot `Corner`: 681 fallen boulders, 14 kinds of low plants in clumps, plants that bend, a rock tower, clear river water.
+- Test helpers in `check/`.
+
+## Known problems
+
+- **Speed:** the goal of 60 pictures a second is not reached. Measured on the RTX 5050: about 45 in the valley with `play.cmd` in full screen; in the editor 47 in the test spot, 38 when the laptop is hot (86 °C).
+- **Old light after a sudden sky change:** right after the start of the game, daylight stays on nearby trees for more than 7 seconds when the sky jumps from Day to Northern Lights. A saved sky will be set exactly like that. Idea: let Lumen update faster through the sky's post-process settings, or set the sky before the picture fades in.
+- **Night is very dark** under the trees at the valley's start.
+- A turquoise strip lies along the shore of the valley's lake, and the mist on the lake is thin. That is part of the valley, so only change it when the owner asks.
+- Plants bend only in the test spot, not in the valley.
+- Unreal 5.9 crashed once when the picture `/Game/Sky/noise` was opened by two quick double-clicks while the game ran (assertion in the texture editor).
+- Memory is short: with the editor open about 1 GB is free.
+- Never tested: other computers, mobile, a packaged game.
+
+## Waiting for the owner
+
+- Is the test spot `Corner` good enough to build the rest of the boulder land in this style?
+- Temple kit for about 7,485 rupees, or free scans? See `review/blueprint.md`.
+
+## Later
+
+- The boulder land around the test spot, then an underworld with caves and temples: `review/blueprint.md`.
+- 60 pictures a second.
+- Breaking stones, diving, sounds, saving the player's place: not planned in detail.
+
+## Log
+
+Newest last. Every line is a finished step; the hash is its commit.
+
+| Date | What | Commit |
+| --- | --- | --- |
+| 30 Dec 2026 | New start in Unreal: plan, measured shape of the valley, first level | `00464fc` to `4536024` |
+| 30 Dec 2026 | River, lake, stream, waterfall | `436382d`, `72a1df2` |
+| 30 Dec 2026 | Scanned ground and rock | `94f785e` |
+| 30 Dec 2026 | Trees, grass, denser forest | `2c81e39` to `646fc72` |
+| 30 Dec 2026 | Low sun, colour grading, mountains around; clearer light without yellow haze | `14cde0e`, `2dbba0f` |
+| 30 Dec 2026 | Mixed kinds of land; snow. Animals were tried and taken out again | `b983b77`, `5e8100c` |
+| 30 Dec 2026 | Fits into 8 GB of graphics memory, `play.cmd` | `c0b4f62` |
+| 30 Dec 2026 | Swimming, physics, solid trees, fade-in | `7b98dd9` |
+| 31 Dec 2026 | No jumping in deep water, climbing at banks | `e349a5f` |
+| 31 Dec 2026 | Own repo for the Unreal version | `7a28e83` |
+| 31 Dec 2026 | Computed rock pillars for new land: rejected by the owner and removed. Blueprint with scanned rocks instead | in `304024d` |
+| 31 Dec 2026 | The game becomes an exploration game; work on characters stopped | in `5c7eec0` |
+| 31 Dec 2026 | Test spot `Corner`; then bending plants, faster grass, rock tower | `304024d`, `567a157` |
+| 31 Dec 2026 | Sky: shader, table, actor | `6800157` |
+| 31 Dec 2026 | Northern Lights without a moon, calmer stars and colours, soft change tested; checks moved into `check/`; these three documents | this commit |

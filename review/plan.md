@@ -79,7 +79,7 @@ The scripts in `unreal/` build the level inside the editor; nobody has to click 
 | 5 | Light | the owner likes the picture | standing since 30 December, to be judged by the owner: low sun from the side, colour grading, and real mountains out to 10 km where the world used to end. The square patch in the lake is gone. Open: the mist on the lake is thin, and the spray at the foot of the waterfall has not been seen in a picture yet |
 | 6 | Walk | a figure walks through the valley at 60 frames a second on the RTX 5050 | in work. Unreal's own figure walks from the lake, trunks and stones are solid, the edges are closed. The holes in the land that the owner saw while playing came from land and water being loaded only near the camera; they are always loaded now. A route walked by itself for 83 seconds without getting stuck. With the new plants a picture takes about 15 to 16 thousandths of a second in the editor at two places; 60 pictures a second need 16.7. With snow and the fuller forest floor the graphics memory overflowed and the game fell to 11 pictures a second. Smaller plant pictures and memory limits ended that: about 40 a second inside the editor. The game alone in full screen, 1920 by 1080, holds 45 a second at the starting point, slowest 30, with 4.4 of 8 GB in use. Still to do: from 45 to 60. In deep water the figure now swims |
 | 6b | Animals | none | deer, foxes, wolves and crows were tried on 30 December and taken out again, as the owner decided |
-| 7 | Hanuman, then the story | planned after step 6 | open |
+| 7 | Hanuman, then the story | dropped | the owner decided on 31 December: an exploration game in third person, no work on characters |
 
 The owner sees a picture after every step, before the next one begins.
 

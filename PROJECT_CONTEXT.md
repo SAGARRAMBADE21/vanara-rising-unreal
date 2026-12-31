@@ -1,0 +1,122 @@
+# Project context
+
+What this project is and how it works. The rules for working on it are in [AGENTS.md](AGENTS.md), the state of the work is in [PROGRESS.md](PROGRESS.md).
+Last checked against the code and the running game on 31 December 2026.
+
+## Overview
+
+**Vanara Rising** is an exploration game in Unreal Engine 5.9 for Windows, set in the land of the Kishkindha Kand, the part of the Ramayana about the monkey people (Vanara). The player walks and swims through nature in third person. There are no quests, enemies, points, characters or sounds so far.
+
+| Level | What it is | State |
+| --- | --- | --- |
+| `/Game/Maps/Valley` | forest valley, 4 x 4 km, with a river, a lake, a waterfall of 415 m and snowy peaks. Opens at start | finished land, must not be changed |
+| `/Game/Maps/Corner` | test spot between river boulders, 1 x 1 km of land, walkable up to 200 m from the middle | on trial, waiting for the owner's yes |
+
+An older version made with Godot lives in its own repo, `vanara-rising`. Nothing here uses it.
+
+## Tech stack
+
+- **Unreal Engine 5.9.0**, Blueprints only, no C++. DirectX 12, Shader Model 6, Lumen (light and reflections), Nanite with foliage, virtual shadow maps, TSR.
+- **Unreal plugins** (`VanaraRising.uproject`): Python scripting, Editor Scripting Utilities, ModelContextProtocol and AllToolsets (the connection for assistants), Water, PCG, Procedural Vegetation Editor, Dynamic Wind.
+- **Python 3.11** with `numpy`, `scipy` and `pillow`, outside the editor. **Blender 5.3.1** for the falling boulders.
+- Target computer: laptop with an RTX 5050 (8 GB) and 16 GB of memory. Mobile and other systems were never tried.
+
+## How it is built
+
+Everything is made by scripts. Nobody edits by hand in Unreal.
+
+```
+measured heights, scans ──> Python scripts ──> small data files (JSON, PNG, in git)
+                                                      │
+                     unreal/call.py ──> Unreal editor ┘──> levels and assets in Content/ (not in git)
+```
+
+`unreal/call.py` talks to the open editor at `http://localhost:8000/mcp`. The editor's own server listens on this computer only; `Config/DefaultEditorPerProjectUserSettings.ini` starts it. Through it scripts run Python in the editor or use its tools, for example `BlueprintToolsets.BlueprintDslToolset/Write` for blueprint logic. `python unreal/call.py list_toolsets` lists them all.
+
+### Folders
+
+| Folder | Content |
+| --- | --- |
+| `unreal/` | scripts that build the valley, the figure and swimming; `call.py`, `start.sh`, `photo.py` |
+| `land/`, `ground/`, `plants/`, `physics/` | the valley's data: heights and water, surfaces, places of plants, places of loose stones and logs |
+| `corner/` | everything of the test spot |
+| `sky/` | the five skies |
+| `check/` | tests in the running game |
+| `figure/` | `swim.py` makes the swimming strokes. `hanuman/` and `characters/` are stopped trials, not used |
+| `review/` | plan, blueprint, list of asset sources, pictures |
+| `Config/` | project settings: graphics memory limits, start level, default quality |
+| `Content/` (not in git, 5.3 GB) | Unreal assets, see below |
+| `Saved/` (not in git) | Unreal's logs, screenshots and saves, and the scripts' intermediate files |
+
+In `Content/`, made by our scripts: `Maps`, `__ExternalActors__` (the actors of `Valley`), `Ground`, `Far`, `Water`, `Snow`, `Physics`, `Swim`, `Corner`, `Sky`. Bought or free packs: `Megaplant_Library`, `PN_*`, `Fab`, `Scans`. From Unreal's template: `Characters`, `Input`, `ThirdPerson`.
+
+Outside this folder, beside it: `../sources` (scans and measured maps, 4.7 GB) and `../tools` (Blender). `ground/`, `plants/` and `corner/land.py` read from `../sources`.
+
+### Coordinates
+
+- Unreal: centimetres, x to the east, y to the south, z up.
+- Valley data: metres on the height map, 0 to 4064. Unreal x = (map x − 2032) × 100, the same for y. The valley floor lies at height 0.
+- Corner data: metres from the middle of the test spot. Unreal = metres × 100.
+- In Python `unreal.Rotator(roll, pitch, yaw)` takes roll first.
+
+## What happens in the game
+
+- **Start:** game mode `BP_ThirdPersonGameMode`, figure `BP_ThirdPersonCharacter`, controller `BP_ThirdPersonPlayerController`, all in `/Game/ThirdPerson/Blueprints`. The picture stays black for 4 seconds until the grass has grown, then fades in (`unreal/opening.py`).
+- **Controls:** W A S D or arrow keys to move, mouse to look, space to jump. Gamepad: left stick, right stick, lower face button. There is no menu and no pause yet. Esc ends the game in the editor, Alt+F4 the game started by `play.cmd`.
+- **Walking:** 5.5 m/s, slower in water up to the chest (`unreal/figure.py`, `unreal/swim.py`). Trunks are solid: unseen cylinders placed along the measured stems. Unseen walls stand at the edges (`unreal/walk.py`).
+- **Swimming:** begins where the water is about 1.5 m deep. Front crawl when moving, treading water when not, the river carries the figure along. Space does nothing in open water; at a bank the figure pulls itself out (`unreal/swim.py`).
+- **Physics (valley):** 394 loose stones, blocks and branches with real weights, 12 floating logs (`unreal/physics.py`). Their resting places are in `physics/rest.json`.
+- **Bending plants (Corner only):** the actor `/Game/Corner/Bend/Wake` writes the figure's place into the parameter collection `/Game/Corner/Bend/Figure` every frame; copies of the plant materials read it (`corner/bend.py`, `corner/bend_actor.py`).
+- **Sky (in work):** the game mode creates the actor `/Game/Sky/Sky` in every level, so no level file changes. It takes the lights of the level as Day and moves between five rows of numbers from `sky/modes.py`: 0 Day, 1 Sunrise, 2 Sunset, 3 Night, 4 Northern Lights. `sky/dome.hlsl` draws stars, Milky Way, moon, shooting stars and northern lights.
+  - `Choose(Which, Seconds)` changes the sky softly. `Keep` saves the choice.
+  - `Cycle` lets the day go round by itself: 40 s change, 100 s stay. `Surprise` picks a random sky at the start. Below about 38 pictures a second the northern lights are drawn in fewer steps.
+  - Nothing in the game calls `Choose` or `Keep` yet, because the menu is missing. The player always sees Day.
+
+## State and saved data
+
+There is no database, no online account, no cloud save, and nothing is written to the registry by this project. All paths are relative to the project folder.
+
+| Data | Where | Format | Written | Read |
+| --- | --- | --- | --- | --- |
+| Chosen sky | `Saved/SaveGames/sky.sav`, slot name `sky`, user index `0` | Unreal's binary SaveGame, class `/Game/Sky/Kept` | event `Keep` of `/Game/Sky/Sky`. **Nothing calls it yet**, so the file does not exist in normal play | at the start of every level, by the same actor |
+| Graphics and window settings | `Saved/Config/WindowsEditor/GameUserSettings.ini` | text (INI) | Unreal itself | Unreal itself |
+| Default quality for a new computer | `Config/DefaultGameUserSettings.ini` (in git) | text (INI) | by hand | when the file above is missing |
+| Player progress | **not saved** | | | every start begins at the level's start point; loose stones and logs lie as at first |
+
+Fields of `Kept`: `Mode` (integer, 0 to 4 as above), `Cycle` (yes/no), `Surprise` (yes/no), `Used` (yes/no, has no use so far).
+
+While the game runs, state lives only in variables: `Swimming`, `WaterLevel`, `RippleWait`, `ClimbLeft`, `WaterFlow` in the figure; `Mode`, `Now`, `From`, `Goal`, `Part`, `Span` and others in the sky actor; the figure's place in the collection `Figure`. It is gone when the level ends.
+
+- **Back up** the player's data: copy `Saved/SaveGames/` and `GameUserSettings.ini` while the game is closed. The game makes no backups.
+- **Restore:** put them back while the game is closed.
+- **Reset:** delete `Saved/SaveGames/sky.sav` (the sky is Day again) or `GameUserSettings.ini` (Unreal writes a new one).
+- A packaged game was never built. Unreal then normally uses `%LOCALAPPDATA%\VanaraRising\Saved\SaveGames\`; not checked for this project.
+
+**The world itself** is saved in `Content/`, which exists only on the owner's computer and has no backup on GitHub. The scripts can build it again, but only with the packs from Fab and the files in `../sources`. To back it up, close the editor and copy `Content/`. `Saved/before_east/` holds a copy of `Maps` and `__ExternalActors__` from 31 December 2026, before the test spot. `python unreal/call.py unreal/home.py` undoes accidental moves of plants and mountains in the valley, and saves the level.
+
+## Setup
+
+[README.md](README.md) has all steps in order. In short, on a computer where `Content/` already exists:
+
+1. `sh unreal/start.sh` in Git Bash opens the editor and loads the valley. Unreal must be in `C:\Program Files\Epic Games\UE_5.9`.
+2. Play in the editor, or close it and start `play.cmd`: the game alone, in full screen, with more speed.
+
+On a new computer, `Content/` must be built with the scripts, after the owner has added the packs from Fab. The measured map for `corner/land.py` (US Geological Survey, Joshua Tree, 1 m) has no download script; the file names are at the top of that script.
+
+## Dependencies and licences
+
+[review/assets.md](review/assets.md) and [review/blueprint.md](review/blueprint.md) list every source. Fab and Megascans packs and Unreal's template may be used in the game but not handed on as files. Poly Haven is CC0. The heights are public domain. The pictures of the sky are computed by `sky/pictures.py`.
+
+## Technical decisions
+
+| Decision | Reason |
+| --- | --- |
+| Unreal instead of Godot | the owner was not satisfied with the look in Godot |
+| Real measured heights | invented terrain looked wrong; both landscapes are real granite land |
+| Boulders fall in a physics simulation | rocks set by hand hung in the air |
+| `Content/` stays out of git | licences, and its size |
+| Low plants of the test spot stand in mixed clumps, grass lists are short | Unreal makes one patch of grass per frame, and long lists left the ground bare for 12 seconds |
+| Materials are copied before they are changed for `Corner` | the valley must stay as it is |
+| The sky actor is created at the start of the game | works in every level without changing one |
+| Night is only about 40 times darker than day; the exposure does the rest | Unreal remembers bounced light for a while; with a real night the old daylight glowed for minutes |
+| Limits for graphics memory in `Config/DefaultEngine.ini` | the game must fit into 8 GB; above that it falls to about 10 pictures a second |

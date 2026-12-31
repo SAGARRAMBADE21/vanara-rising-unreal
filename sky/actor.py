@@ -53,7 +53,7 @@ dome.set_editor_properties(dict(static_mesh=ball, relative_scale3d=unreal.Vector
 dome.set_editor_property("override_materials", [unreal.load_asset("/Game/Sky/Dome")])
 dome.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION) if hasattr(dome, "set_collision_enabled") else None
 moon = component("Moon", unreal.DirectionalLightComponent)
-moon.set_editor_properties(dict(mobility=unreal.ComponentMobility.MOVABLE, intensity=0.0, visible=False, atmosphere_sun_light=True, atmosphere_sun_light_index=1, light_source_angle=1.2, light_color=unreal.Color(r=176, g=204, b=255, a=255), forward_shading_priority=1, volumetric_scattering_intensity=0.6))
+moon.set_editor_properties(dict(mobility=unreal.ComponentMobility.MOVABLE, intensity=0.0, visible=False, atmosphere_sun_light=True, atmosphere_sun_light_index=1, light_source_angle=1.2, light_color=unreal.Color(r=140, g=182, b=255, a=255), forward_shading_priority=1, volumetric_scattering_intensity=0.6))
 looks = {LOOKS!r}
 for name, values in looks.items():
     c = component(name, unreal.PostProcessComponent)

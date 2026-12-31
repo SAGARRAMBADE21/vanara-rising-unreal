@@ -11,8 +11,11 @@ There are two levels: `Valley`, a forest valley with a river, a lake and a water
 - `ground/`: the scripts that fetch the scanned surfaces and work out where each one lies
 
 - `corner/`: the test spot, from its land to the plants that bend away from the figure
-- `sky/`: Day, Sunrise, Sunset, Night and Northern Lights. **In work, not usable yet**
+- `sky/`: Day, Sunrise, Sunset, Night and Northern Lights. **In work:** the skies stand, the menu to choose them is missing
+- `check/`: tests in the running game
 - `figure/hanuman/`, `figure/characters/`: trials for a figure of our own. **Stopped, the game does not use them**
+
+Working on it, by hand or with an AI assistant: [AGENTS.md](AGENTS.md) (rules), [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) (how it works, what is saved where), [PROGRESS.md](PROGRESS.md) (where the work stands).
 
 ## Open it
 
@@ -30,6 +33,10 @@ There are two levels: `Valley`, a forest valley with a river, a lake and a water
 ### The test spot
 
 In this order: `python corner/land.py`, `corner/cover.py`; in the editor `corner/export.py`; with Blender `corner/fall.py` (the boulders fall into place); `python corner/check.py` (finds rocks in the air), `python corner/plants.py`; then in the editor, each with `python unreal/call.py`: `corner/level.py`, `solid.py`, `look.py`, `maps.py`, `grass.py`, `mix.py`, `rocks.py`, `trees.py`, `walk.py`, `bend.py`; at the end `python corner/bend_actor.py`. The first lines of each script say what it does.
+
+### The skies
+
+`python sky/pictures.py`, then `python unreal/call.py sky/dome.py`, then `python sky/actor.py`. They work in every level. The numbers are in `sky/modes.py`; after a change there only the last script is needed.
 
 The snow line is one rule in `unreal/snow.hlsl`, used by the land, the mountains around it, the trees and the stones.
 

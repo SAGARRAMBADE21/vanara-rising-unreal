@@ -1,13 +1,16 @@
-"""Night sky, step 2, run inside the Unreal editor: brings in the pictures and makes the material of the sky (/Game/Sky/Dome) from sky/dome.hlsl."""
+"""Night sky, step 2, run inside the Unreal editor: brings in the pictures and makes the material of the sky (/Game/Sky/Dome) from sky/dome.hlsl.
+After a change of sky/pictures.py delete the pictures in /Game/Sky first, then they are read again."""
 import os
 
 import unreal
 
+if unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).is_in_play_in_editor():
+    raise RuntimeError("the game is running: nothing was changed")
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 tools, assets, edit = unreal.AssetToolsHelpers.get_asset_tools(), unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
 pictures = {}
 for name in ("moon", "milkyway", "noise"):
-    if not assets.does_asset_exist(f"/Game/Sky/{name}") or name in globals().get("AGAIN", ()):
+    if not assets.does_asset_exist(f"/Game/Sky/{name}"):
         job = unreal.AssetImportTask()
         job.set_editor_properties(dict(filename=os.path.join(ROOT, "Saved", "sky", name + ".png"), destination_path="/Game/Sky", replace_existing=True, automated=True, save=False))
         tools.import_asset_tasks([job])
@@ -62,16 +65,17 @@ lens = custom("return 1 - max(View.RealTimeReflectionCapture, View.RenderingRefl
 lens.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
 time = new(unreal.MaterialExpressionTime, -100)
 time.set_editor_property("ignore_pause", True)
+light = scalar("Brightness", 200, 560)                  # nits of a middle grey at night, fits moon_lux in modes.py
 night = custom(open(os.path.join(ROOT, "sky", "dome.hlsl"), encoding="utf8").read(), {
     "D": way, "T": (time, ""), "Lens": (lens, ""), "Moon": picture("moon", 0), "Milky": picture("milkyway", 60), "Cloudy": picture("noise", 120),
     "Stars": scalar("Stars", 1, 200), "MilkyOn": scalar("Milky Way", 1, 260), "MoonOn": scalar("Moon", 1, 320), "Lights": scalar("Northern lights", 0, 380), "Steps": scalar("Steps", 26, 440),
-    "MoonSize": scalar("Moon size", 0.042, 500), "Lux": scalar("Brightness", 1, 560), "MoonAt": vector("Moon at", (.9, .2, .35, 0), 620),
+    "MoonSize": scalar("Moon size", 0.024, 500), "Lux": light, "MoonAt": vector("Moon at", (.9, .2, .35, 0), 620),
     "Pole": vector("Milky Way pole", (0, 0, 1, 0), 700), "Core": vector("Milky Way core", (1, 0, 0, 0), 780)}, 200)
 air = new(unreal.MaterialExpressionSkyAtmosphereViewLuminance, -500)
 disc = new(unreal.MaterialExpressionSkyAtmosphereLightDiskLuminance, -420)
-base = custom("return Air * (Air_Scale) + Disc * Sun_Disc + lerp(Low, High, sqrt(saturate(D.z)));", {
+base = custom("return Air * (Air_Scale) + Disc * Sun_Disc + lerp(Low, High, sqrt(saturate(D.z))) * Lux;", {
     "Air": (air, ""), "Disc": (disc, ""), "D": way, "Air_Scale": scalar("Air", 1, -600), "Sun_Disc": scalar("Sun disc", 1, -660),
-    "Low": vector("Night low", (0, 0, 0, 0), -720), "High": vector("Night high", (0, 0, 0, 0), -800)}, -400)
+    "Low": vector("Night low", (0, 0, 0, 0), -720), "High": vector("Night high", (0, 0, 0, 0), -800), "Lux": light}, -400)
 both = new(unreal.MaterialExpressionAdd, 0, -150)
 edit.connect_material_expressions(base, "", both, "A")
 edit.connect_material_expressions(night, "", both, "B")

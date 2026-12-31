@@ -18,10 +18,10 @@ struct Night
 		if (E.z > Many) return 0;
 		float2 P = ((Cell + .2 + .6 * C.xy) / Cells) * 2 - 1;
 		float3 S = Face < 2 ? float3(P, Face == 0 ? 1 : -1) : Face < 4 ? float3(Face == 2 ? 1 : -1, P) : float3(P.x, Face == 4 ? 1 : -1, P.y);
-		float Big = pow(C.z, 9), Far = length(D - normalize(S)), Wide = max(Pixel * (.62 + .75 * Big), .00042 + .0007 * Big);
-		float Shine = (.05 + .16 * C.z * C.z + 2.4 * Big) * (exp(-pow(Far / Wide, 2)) + .10 * Big * exp(-Far / (Wide * 2.6)));
+		float Big = pow(C.z, 9), Far = length(D - normalize(S)), Wide = max(Pixel * (.36 + .70 * Big), .00034 + .0008 * Big);
+		float Shine = (.03 + .34 * pow(C.z, 5) + 4.5 * Big * C.z * C.z * C.z) * (exp(-pow(Far / Wide, 2)) + .10 * Big * exp(-Far / (Wide * 2.6)));
 		float Low = 1 - saturate(D.z), Wave = sin(T * (1.5 + 5 * E.x) + 40 * E.y) * sin(T * (.7 + 2.3 * E.y) + 23 * E.x);      // more air near the horizon: more twinkling
-		float3 Tint = E.x < .55 ? lerp(float3(.72, .84, 1.25), 1, E.x / .55) : E.x < .85 ? lerp(1, float3(1.18, .98, .70), (E.x - .55) / .3) : float3(1.30, .80, .52);
+		float3 Tint = E.x < .55 ? lerp(float3(.84, .92, 1.12), 1, E.x / .55) : E.x < .88 ? lerp(1, float3(1.10, .98, .84), (E.x - .55) / .33) : float3(1.18, .90, .70);
 		return Shine * Tint * (1 + (.25 + .5 * Low) * Wave);
 	}
 
@@ -51,14 +51,14 @@ if (Stars > .001 && Up > -.05)
 	float3 River = abs(Lat) < .78 ? Milky.SampleLevel(MilkySampler, Where, max(0, log2(N.Pixel * 326)) + 1.5 * (1 - Lens)).rgb : 0; River *= River;
 	float Dust = dot(River, .333);
 	float Phi = acos(clamp(dot(D, MoonAt), -1, 1)), Glare = 1 - .75 * MoonOn * exp(-Phi / .16);
-	Sum += River * float3(.80, .92, 1.25) * MilkyOn * Glare * Clear * .55;
+	Sum += River * float3(.66, .96, 1.18) * MilkyOn * Glare * Clear * 1.5;
 	if (Lens > .5)
 	{
-		float3 Points = N.Stars(D, 34, 0, .85) * 1.7 + N.Stars(D, 88, 1, .80) + N.Stars(D, 190, 2, .30 + 1.6 * Dust) * .62;
+		float3 Points = N.Stars(D, 30, 0, .26) * 1.5 + N.Stars(D, 92, 1, .26) * .7 + N.Stars(D, 230, 2, .24 + 1.0 * Dust) * .5;
 		Points += N.Meteor(D, 0) + N.Meteor(D, 1);
 		Sum += Points * Glare * Clear;
 	}
-	else Sum += N.Stars(D, 34, 0, .85) * .5 * Clear;
+	else Sum += N.Stars(D, 30, 0, .42) * .5 * Clear;
 	Sum *= Stars;
 }
 
@@ -80,25 +80,25 @@ if (Lights > .001 && Up > 0.0)
 			float2 Bend = Cloudy.SampleLevel(CloudySampler, Q * .034 + float2(Slow * .0011 * Go, k * .31), 3).rg - .5;
 			float Line = .62 * sin(Q.x * .62 + Slow * .040 * Go) + .34 * sin(Q.x * 1.45 - Slow * .061 + k) + .13 * sin(Q.x * 3.7 + Slow * .11 * Go) + Bend.x * 3.2;
 			float V = (Q.y - Line) / Gap + k * .31, Row = floor(V + .5), Y = (V - Row) * Gap;
-			float4 Rays = Cloudy.SampleLevel(CloudySampler, float2(Q.x * .115 + Row * .37 + Bend.y * .22, Slow * .0032 + k * .21), clamp(log2(Stride * 28), 0, 6));      // rays: stripes along the curtain
+			float4 Rays = Cloudy.SampleLevel(CloudySampler, float2(Q.x * .36 + Row * .37 + Bend.y * .30, Slow * .0060 + k * .21), clamp(log2(Stride * 12), 0, 4));      // rays: stripes along the curtain
 			float4 Life = Cloudy.SampleLevel(CloudySampler, float2(Q.x * .016 + Row * .43, Slow * .0021 * (1 + .3 * k) + Row * .19 + k * .27), 2);     // parts of it come and go
-			float Thin = .050, Wide = max(Thin, Stride * .55), Fine = Y > 0 ? exp(-Y / (Wide + .16)) : exp(Y / Wide);
-			float On = smoothstep(.40, .66, Life.a) * (k == 0 ? 1 : .72), Ray = pow(saturate(Rays.b * 1.5 - .22), 1.8);
+			float Thin = .050, Wide = max(Thin, Stride * .36), Fine = Y > 0 ? exp(-Y / (Wide + .10)) : exp(Y / Wide);
+			float On = smoothstep(.36, .60, Life.a) * (k == 0 ? 1 : .72), Ray = pow(saturate(Rays.b * 1.9 - .42), 1.7);
 			float Top = .16 + .46 * Rays.r * (.4 + Ray), Tall = smoothstep(0, .05, H) * exp(-H / Top);
-			Here += (.30 + 1.5 * Ray) * On * Fine * (Thin / Wide * .6 + .4) * Tall * lerp(1, float3(.75, 1.0, 1.25), k * .4);
+			Here += (.16 + 2.1 * Ray) * On * Fine * (Thin / Wide * .5 + .5) * Tall * lerp(1, float3(.85, 1.0, 1.10), k * .4);
 		}
-		float3 Tint = lerp(float3(.55, .30, .42), float3(.06, 1.0, .38), smoothstep(0, .09, H));
-		Tint = lerp(Tint, float3(.03, .80, .72), smoothstep(.16, .36, H)); Tint = lerp(Tint, float3(.10, .36, 1.05), smoothstep(.36, .66, H)); Tint = lerp(Tint, float3(.58, .16, .95), smoothstep(.62, .98, H));
+		float3 Tint = lerp(float3(.50, .42, .40), float3(.20, 1.0, .40), smoothstep(0, .08, H));
+		Tint = lerp(Tint, float3(.12, .74, .52), smoothstep(.18, .42, H)); Tint = lerp(Tint, float3(.20, .30, .62), smoothstep(.40, .72, H)); Tint = lerp(Tint, float3(.42, .17, .56), smoothstep(.66, 1.0, H));
 		Veil += Here * Tint * (Next - H);
 	}
 	float Breath = .85 + .15 * sin(T * .21) * sin(T * .13 + 1);
-	Sum += Veil * Lights * Breath * 5.2 * smoothstep(.0, .14, Up);
+	Sum += Veil * Lights * Breath * 8.0 * smoothstep(.0, .14, Up) * (Lens > .5 ? 1 : .6);
 }
 
 if (MoonOn > .001)
 {
 	float Phi = acos(clamp(dot(D, MoonAt), -1, 1)), Radius = MoonSize;
-	Sum += MoonOn * float3(.55, .70, 1.0) * (.34 * exp(-Phi / .035) + .11 * exp(-Phi / .13) + .030 * exp(-Phi / .42)) * (Lens > .5 ? 1 : .6);
+	Sum += MoonOn * float3(.55, .70, 1.0) * (.80 * exp(-Phi / .022) + .22 * exp(-Phi / .09) + .055 * exp(-Phi / .36)) * (Lens > .5 ? 1 : .6);
 	if (Phi < Radius * 1.06)
 	{
 		float3 Right = normalize(cross(MoonAt, float3(0, 0, 1))), Top = cross(Right, MoonAt); float2 Q = float2(dot(D, Right), dot(D, Top)) / sin(Radius);
@@ -106,7 +106,7 @@ if (MoonOn > .001)
 		float2 Slope = (Rock.gb - .5) * 1.6; float3 Face = normalize(float3(Q - Slope * 1.3, sqrt(saturate(1 - dot(Q, Q))) + .02));
 		float Lit = pow(saturate(dot(Face, normalize(float3(-.42, .34, .84)))), .55);
 		float3 Ground = pow(Rock.r, 1.75) * lerp(float3(.93, .97, 1.06), float3(1.05, 1.0, .92), Rock.r);
-		Sum = lerp(Sum, Sum * .25 + Ground * Lit * 3.3 * MoonOn * (Lens > .5 ? 1 : .35), Rock.a * smoothstep(-.03, .02, Up));
+		Sum = lerp(Sum, Sum * .55 + Ground * Lit * 7.0 * MoonOn * (Lens > .5 ? 1 : .35), Rock.a * smoothstep(-.03, .02, Up));
 	}
 }
 return Sum * Lux;

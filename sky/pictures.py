@@ -21,8 +21,8 @@ y, x = np.mgrid[0:N, 0:N].astype(np.float32); x, y = (x + .5) / N * 2.08 - 1.04,
 z = np.sqrt(np.clip(1 - r2, 0, 1)); p = np.stack([x, y, z]); n1, n2 = Noise3(1), Noise3(2)
 seas = np.zeros((N, N), np.float32)                                          # dark plains of lava, mostly in the upper left as on the real moon
 for cx, cy, s in ((-.42, .38, .34), (-.55, .02, .36), (.10, .42, .20), (.30, .30, .22), (.48, .10, .20), (.62, .33, .11), (-.22, -.32, .20), (-.45, -.38, .15), (.42, -.12, .13), (-.05, .62, .10)):
-    c = np.array([cx, cy, np.sqrt(1 - cx * cx - cy * cy)]); d = np.arccos(np.clip(np.tensordot(c, p, 1), -1, 1)); seas = np.maximum(seas, step(s * 1.22, s * .80, d + .055 * n1.sum(p, 5)))
-bright = .74 + .055 * n1.sum(p, 3) + .035 * n2.sum(p, 16, 5) - (.30 + .03 * n2.sum(p, 6)) * seas; high = .010 * n2.sum(p, 10, 6, .6) * (1 - .7 * seas)
+    c = np.array([cx, cy, np.sqrt(1 - cx * cx - cy * cy)]); d = np.arccos(np.clip(np.tensordot(c, p, 1), -1, 1)); seas = np.maximum(seas, step(s * 1.18, s * .62, d + .10 * n1.sum(p, 7)) * (.75 + .25 * np.random.default_rng(int(s * 1000)).random()))
+bright = .74 + .055 * n1.sum(p, 3) + .035 * n2.sum(p, 16, 5) - (.19 + .05 * n2.sum(p, 6)) * seas * (.85 + .15 * n1.sum(p, 12)); high = .010 * n2.sum(p, 10, 6, .6) * (1 - .7 * seas)
 count = 0
 for size, many in ((.085, 9), (.05, 34), (.028, 150), (.015, 620), (.008, 2300)):
     for _ in range(many):
