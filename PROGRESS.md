@@ -39,7 +39,19 @@ The owner chose one elf (green dress, long train), a face from a bust of their o
 | Unicorn (`figure/unicorn_shape.py`, `unicorn_bones.py`, `unicorn_moves.py`, `unicorn.py`) | in the game: the owner's file with all 2,566,144 triangles, 33 bones; stands, walks, trots and gallops by its speed |
 | Riding (`unreal/ride.py`, `figure/ride.py`, `figure/ride_fit.py`) | works, tested with `python check/ride.py`: it appears near her at the start and walks up to her; E mounts, E dismounts, from more than 4.8 m away E calls it; up to 11 m/s. Her skirt is fitted to its back. Not tested: riding through deep water, jumping, slopes, the pause |
 
+## Also in work: two monsters
+
+The owner's files `ghoul monster` and `undead monster`, asked for on 2 January. They stand on the stage `/Game/Tripo/Stage`, not in the game.
+
+| Part | State |
+| --- | --- |
+| Ghoul | 998,424 triangles, 34 bones; stands, creeps (1.25 m/s), runs (5.2 m/s), claws, screams. No stretched skin in seven poses (`check/monster.py`) |
+| Undead | 2,260,171 triangles, 34 bones; stands, trudges (1.15 m/s), charges (3.9 m/s), smashes with both fists, roars. Its colours are painted by us (`../sources/monsters/paint`, not in git). 155 triangles at the armpits stretch when both fists are up |
+| Not done | no behaviour, no place in the game, speed with them not measured. Eyes and single fingers have no bones |
+
 ## Next steps
+
+00. The monsters: wait for the owner's word on what they do in the game (stand guard, roam, chase the elf) and where.
 
 0. Ride through water and over slopes, jump with the unicorn, pause while riding, measure the speed with it. No order at Tripo Studio without a yes that names the price.
 
@@ -107,4 +119,5 @@ Newest last. Every line is a finished step; the hash is its commit.
 | 31 Dec 2026 | The elf has a skeleton and moves in Unreal, on a stage of her own; nothing of the game changed | `de64348` |
 | 31 Dec 2026 | The menu: five cards with pictures from the game, two switches, before the start and in the pause (P). The start moved 9 m to the open shore; sun and moon stand where the mountains leave room; no stars after sunrise; leaves no longer glow at night; the forest at night is easier to see | this commit |
 | 31 Dec 2026 | The elf has a face and is the player now; the mouse goes around her; less motion blur. While her stage was opened, Unreal closed once because Windows cut off the graphics chip ("device removed"); cause unknown | this commit |
-| 31 Dec 2026 | The elf travels on her unicorn. When the owner says that something "gets blend", it means that one thing goes into another | this commit |
+| 31 Dec 2026 | The elf travels on her unicorn. When the owner says that something "gets blend", it means that one thing goes into another | `25da60d` |
+| 2 Jan 2027 | Two monsters from the owner's files, a ghoul and an undead, have skeletons and five movements each, on the stage only. The owner disliked the first scream of the ghoul: the jaw pulled its nose down and the arms were stretched out; jaw and pose are new. Unreal drops colours of points under Nanite, so they travel in the picture places | this commit |

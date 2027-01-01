@@ -336,7 +336,7 @@ def picture(name):
 
 def write(file, parts, rest, names, parent):
     """A GLB; Unreal swaps y and z when it reads one, so they are swapped here first.
-    A part is (material, its pictures, points, normals, uv, faces, weights)."""
+    A part is (material, its pictures or None, points, normals, uv, faces, weights). The uv may have two columns more: a second set."""
     swap = np.eye(4)[[0, 2, 1, 3]]
     bones = swap @ rest @ swap
     bones[:, :3, 3] /= 100
@@ -376,10 +376,13 @@ def write(file, parts, rest, names, parent):
         p, n = (points[:, [0, 2, 1]] / 100).astype("<f4"), len(points)
         has = dict(POSITION=row(p.tobytes(), 5126, n, "VEC3", 34962, min=p.min(0).tolist(), max=p.max(0).tolist()),
                    NORMAL=row(normals[:, [0, 2, 1]].astype("<f4").tobytes(), 5126, n, "VEC3", 34962),
-                   TEXCOORD_0=row(uv.astype("<f4").tobytes(), 5126, n, "VEC2", 34962),
+                   **{f"TEXCOORD_{k // 2}": row(uv[:, k:k + 2].astype("<f4").tobytes(), 5126, n, "VEC2", 34962) for k in range(0, uv.shape[1], 2)},
                    JOINTS_0=row(joint.astype("u1").tobytes(), 5121, n, "VEC4", 34962),
                    WEIGHTS_0=row(share.astype("<u2").tobytes(), 5123, n, "VEC4", 34962, normalized=True))
         pieces.append(dict(attributes=has, indices=row(faces.astype("<u4").tobytes(), 5125, faces.size, "SCALAR", 34963), material=len(materials)))
+        if pictures is None:
+            materials.append(dict(name=material))
+            continue
         look = dict(baseColorTexture=image(material + "Color", pictures[0]), metallicRoughnessTexture=image(material + "Rough", pictures[1]))
         materials.append(dict(name=material, pbrMetallicRoughness=look, **(dict(normalTexture=image(material + "Normal", pictures[2])) if pictures[2] else {})))
     root = names.index("root")
