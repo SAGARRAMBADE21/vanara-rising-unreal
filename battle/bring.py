@@ -85,9 +85,15 @@ def material(name, code, inputs=(), blend=None, unlit=False, sides=False, opacit
         node.set_editor_properties({c: c in channels for c in "rgba"})
         edit.connect_material_expressions(source, "", node, "")
         return node
+
+    def seen(source):
+        """Light of its own must keep up with a sun as bright as in nature: 1 is white in the finished picture, whatever the exposure."""
+        node = edit.create_material_expression(m, unreal.MaterialExpressionEyeAdaptationInverse, 300, 900)
+        edit.connect_material_expressions(source, "", node, "LightValue")
+        edit.connect_material_property(node, "", P.MP_EMISSIVE_COLOR)
     colour, rest = part(own, r=1, g=1, b=1), part(own, a=1)
     if unlit:
-        edit.connect_material_property(colour, "", P.MP_EMISSIVE_COLOR)
+        seen(colour)
         edit.connect_material_property(rest, "", P.MP_OPACITY)
     else:
         edit.connect_material_property(colour, "", P.MP_BASE_COLOR)
@@ -112,11 +118,11 @@ def material(name, code, inputs=(), blend=None, unlit=False, sides=False, opacit
             row.set_editor_property("input_name", label)
             rows.append(row)
         crumble = "float3 q = Place * .09; float n = 0, a = .5; for (int i = 0; i < 4; i++) { float3 c = floor(q), f = frac(q); f = f * f * (3 - 2 * f); float s = 0; for (int k = 0; k < 8; k++) { float3 o = float3(k & 1, (k >> 1) & 1, k >> 2); float3 h = frac((c + o) * float3(.1031, .1030, .0973)); h += dot(h, h.yxz + 33.33); float3 w = lerp(1 - f, f, o); s += frac((h.x + h.y) * h.z) * w.x * w.y * w.z; } n += a * s; a *= .5; q *= 2.1; }\n"
-        glow.set_editor_properties(dict(code=crumble + "float d = n * 1.06 - Gone; return float4(Flash.rgb + (Gone > .001 ? Edge.rgb * 22 * saturate(1 - d * 26) * saturate(d * 400 + 1) : 0), d > 0 || Gone < .001 ? 1 : 0);",
+        glow.set_editor_properties(dict(code=crumble + "float d = n * 1.06 - Gone; return float4(Flash.rgb + (Gone > .001 ? Edge.rgb * 5 * saturate(1 - d * 26) * saturate(d * 400 + 1) : 0), d > 0 || Gone < .001 ? 1 : 0);",
                                         output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT4, inputs=rows))
         for label, node, pin in named:
             edit.connect_material_expressions(node, pin, glow, label)
-        edit.connect_material_property(part(glow, r=1, g=1, b=1), "", P.MP_EMISSIVE_COLOR)
+        seen(part(glow, r=1, g=1, b=1))
         if opacity:
             edit.connect_material_property(part(glow, a=1), "", P.MP_OPACITY_MASK)
     edit.recompile_material(m)
@@ -183,11 +189,11 @@ def main():
         Painted=material("Painted", PAINT), PaintedGone=material("PaintedGone", PAINT, blend=masked, opacity=True),
         Ghoul=material("Ghoul", "return float4(Look, lerp(.62, .9, saturate(Look.g * 1.3)));", pictures=[("Look", "/Game/Monsters/Ghoul/GhoulColor")]),
         GhoulGone=material("GhoulGone", "return float4(Look, lerp(.62, .9, saturate(Look.g * 1.3)));", pictures=[("Look", "/Game/Monsters/Ghoul/GhoulColor")], blend=masked, opacity=True),
-        Trail=material("Trail", TRAIL, [("Now", 0.5), ("Tail", 0.5), ("Power", 9.0), ("Tint", (.20, 1.0, .38, 1.0))], light, True, True),
-        Ring=material("Ring", RING, [("Now", 0.3), ("Power", 8.0), ("Tint", (.9, .55, .25, 1.0))], light, True, True),
-        Glow=material("Glow", GLOW, [("Power", 6.0), ("Tint", (1.0, 1.0, 1.0, 1.0))], light, True, True),
-        Puff=material("Puff", PUFF, [("Power", 0.5), ("Tint", (1.0, 1.0, 1.0, 1.0))], air, True, True),
-        Light=material("Light", LIGHT, [("Power", 12.0), ("Tint", (.25, 1.0, .45, 1.0))], None, True, True))
+        Trail=material("Trail", TRAIL, [("Now", 0.5), ("Tail", 0.5), ("Power", 4.0), ("Tint", (.20, 1.0, .38, 1.0))], light, True, True),
+        Ring=material("Ring", RING, [("Now", 0.3), ("Power", 2.6), ("Tint", (.9, .55, .25, 1.0))], light, True, True),
+        Glow=material("Glow", GLOW, [("Power", 5.0), ("Tint", (1.0, 1.0, 1.0, 1.0))], light, True, True),
+        Puff=material("Puff", PUFF, [("Power", 0.85), ("Tint", (1.0, 1.0, 1.0, 1.0))], air, True, True),
+        Light=material("Light", LIGHT, [("Power", 1.6), ("Tint", (.25, 1.0, .45, 1.0))], None, True, True))
     she = bring("warrior_bones", HOME + "/War", True)
     bones = she.get_editor_property("skeleton")
     bones.set_editor_property("compatible_skeletons", [unreal.load_asset("/Game/Characters/Mannequins/Meshes/SK_Mannequin")])

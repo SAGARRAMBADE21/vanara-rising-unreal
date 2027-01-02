@@ -31,13 +31,14 @@ foes = f'(`GameplayStatics.GetAllActorsOfClass` "{FOE}.BP_Foe_C")'
 LOGIC = f'''
 (event `self.ReceiveBeginPlay`
   (set `self.Health` 100.0)
+  (set `self.Pace` 1.0)                                          ; slow motion for check/battle.py
   (`SceneComponent.SetVisibility` (`self.Bow`) false true)
   (`SceneComponent.SetVisibility` (`self.Crescent`) false true)
   (`SceneComponent.SetVisibility` (`self.Trail`) false false)
   (bind eyes (`GameplayStatics.GetPlayerCameraManager` 0))
   (`PlayerCameraManager.SetManualCameraFade` eyes 1.0 (struct :`A` 1.0) false)
   (`KismetSystemLibrary.ExecuteConsoleCommand` "grass.MaxCreatePerFrame 64")
-  (`KismetSystemLibrary.ExecuteConsoleCommand` "grass.CullDistanceScale 0.55")
+  (`KismetSystemLibrary.ExecuteConsoleCommand` "grass.CullDistanceScale 0.85")
   (`KismetSystemLibrary.Delay` 3.0)
   (`KismetSystemLibrary.ExecuteConsoleCommand` "grass.MaxCreatePerFrame 4")
   (`PlayerCameraManager.StartCameraFade` eyes 1.0 0.0 1.5 (struct :`A` 1.0) false false))
@@ -121,12 +122,12 @@ LOGIC = f'''
     (`MeshComponent.SetVectorParameterValueOnMaterials` {MESH} "Flash" (* (1 0.10 0.05) (* (`self.Flash`) 0.9))))
   ; the picture shakes after a blow and comes to rest
   (set `self.Shaking` (`{V}FMax` (- (`self.Shaking`) (* DeltaSeconds (+ 14.0 (* (`self.Shaking`) 5.0)))) 0.0))
-  (set `SpringArmComponent.SocketOffset` (`self.CameraBoom`) (+ (`{V}VInterpTo` (`SpringArmComponent.SocketOffset` (`self.CameraBoom`)) (select `bool` (`self.Bowing`) :`true` (0 78 62) :`false` (0 40 70)) DeltaSeconds 9.0) (* (`{V}RandomUnitVector`) (`self.Shaking`))))
-  (set `SpringArmComponent.TargetArmLength` (`self.CameraBoom`) (`{V}FInterpTo` (`SpringArmComponent.TargetArmLength` (`self.CameraBoom`)) (select `bool` (`self.Bowing`) :`true` 235.0 :`false` 470.0) DeltaSeconds 7.0))
+  (set `SpringArmComponent.SocketOffset` (`self.CameraBoom`) (+ (`{V}VInterpTo` (`SpringArmComponent.SocketOffset` (`self.CameraBoom`)) (select `bool` (`self.Bowing`) :`true` (0 78 62) :`false` (0 40 92)) DeltaSeconds 9.0) (* (`{V}RandomUnitVector`) (`self.Shaking`))))
+  (set `SpringArmComponent.TargetArmLength` (`self.CameraBoom`) (`{V}FInterpTo` (`SpringArmComponent.TargetArmLength` (`self.CameraBoom`)) (select `bool` (`self.Bowing`) :`true` 235.0 :`false` 500.0) DeltaSeconds 7.0))
   ; time nearly stands still for a moment when a blow lands
   (if (and (> (`self.StopUntil`) 0.0) (> (`GameplayStatics.GetRealTimeSeconds`) (`self.StopUntil`)))
     (set `self.StopUntil` 0.0)
-    (`GameplayStatics.SetGlobalTimeDilation` 1.0)))
+    (`GameplayStatics.SetGlobalTimeDilation` (`self.Pace`))))
 
 (event `Turn To Foe`
   (params (Range :type "Float (double-precision)"))
@@ -179,7 +180,7 @@ LOGIC = f'''
   {effect("Hit", "Place", "(`self.K2_GetActorRotation`)")}
   {effect("Bone", "Place")}
   (`self.Shake` (* Much 0.24))
-  (`GameplayStatics.SetGlobalTimeDilation` 0.06)
+  (`GameplayStatics.SetGlobalTimeDilation` (* (`self.Pace`) 0.06))
   (set `self.StopUntil` (+ (`GameplayStatics.GetRealTimeSeconds`) (select `bool` (> Much 20.0) :`true` 0.11 :`false` 0.055))))
 
 (event `Shake`
@@ -477,7 +478,7 @@ i.set_editor_property("parent", unreal.load_asset("{HOME}/Looks/Ring"))
 E_ = unreal.MaterialEditingLibrary
 E_.set_material_instance_vector_parameter_value(i, "Tint", unreal.LinearColor(.22, 1.0, .40, 1))
 E_.set_material_instance_scalar_parameter_value(i, "Now", 0.52)
-E_.set_material_instance_scalar_parameter_value(i, "Power", 7.0)
+E_.set_material_instance_scalar_parameter_value(i, "Power", 1.6)
 store.save_loaded_asset(i, only_if_is_dirty=False)
 c = part(unreal.load_asset("{HOME}/BP_Crescent"), "Halo")
 c.set_static_mesh(unreal.load_asset("/Engine/BasicShapes/Plane"))

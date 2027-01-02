@@ -40,7 +40,7 @@ root = add(unreal.CanvasPanel, "Root")
 def bar(name, tint, place, round):
     s = unreal.ProgressBarStyle()
     s.set_editor_properties(dict(background_image=brush(color(.01, .012, .01, .62), round, color(.8, .8, .7, .28)), fill_image=brush(tint, round), marquee_image=brush(tint, round)))
-    return add(unreal.ProgressBar, name, root, True, place, widget_style=s, percent=1.0)
+    return add(unreal.ProgressBar, name, root, True, place, widget_style=s, percent=1.0, fill_color_and_opacity=color(1, 1, 1))
 SOFT, PALE = color(.9, .92, .86, .88), color(.95, .96, .9, 1)
 def words(name, text, size, place, tint=SOFT, space=40, middle=True, variable=True):
     return add(unreal.TextBlock, name, root, variable, place, text=text, font=font(size, space), color_and_opacity=unreal.SlateColor(specified_color=tint), justification=unreal.TextJustify.CENTER if middle else unreal.TextJustify.LEFT,

@@ -13,7 +13,6 @@ from PIL import Image
 FOES = 'F = [a for a in G.get_all_actors_of_class(w, unreal.Character) if a.get_class().get_name() in ("BP_Ghoul_C", "BP_Boss_C")]; '
 SAY = FOES + 'r = dict(life=round(p.get_editor_property("Health")), busy=round(p.get_editor_property("Busy"), 2), foes=[(a.get_class().get_name()[3:7], round(a.get_editor_property("Health")), a.get_editor_property("Awake"), a.get_editor_property("Dead"), round(a.get_distance_to(p))) for a in F])'
 SEE = 'c = G.get_player_controller(w, 0); c.set_control_rotation(unreal.Rotator(roll=0, pitch=%s, yaw=p.get_actor_rotation().yaw + (%s)))'
-SLOW = 'G.set_global_time_dilation(w, %s)'
 NEAR = FOES + 'L = [a for a in F if not a.get_editor_property("Dead") and a.get_class().get_name() == "BP_%s_C"]; L.sort(key=lambda a: a.get_distance_to(p)); t = L[0].get_actor_location(); d = p.get_actor_location() - t; d.z = 0; d = d.normal(); q = t + d * %s; q.z = t.z + 20; p.set_actor_location(q, False, True); p.set_actor_rotation(unreal.MathLibrary.find_look_at_rotation(q, unreal.Vector(t.x, t.y, q.z)), True)'
 shots = []
 VIEW = (4, 134, 1530, 992)                                                        # where the game lies in a picture of the editor window (1920 x 1032)
@@ -34,7 +33,7 @@ def shoot(name, pitch=-8, yaw=0):
     do(SEE % (pitch, yaw))
     a = frames()
     for _ in range(40):                                                            # the camera follows softly: wait for some frames
-        if frames() > a + 12:
+        if frames() > a + 8:
             break
         time.sleep(.1)
     old = set(glob.glob("Saved/Screenshots/*/*.png"))
@@ -50,14 +49,22 @@ def shoot(name, pitch=-8, yaw=0):
     print("no picture of", name)
 
 
-def at(call, wait, name, pitch=-8, yaw=35, slow=.06):
-    """Starts a movement, lets it run for some seconds of the game, then nearly stops time for the picture."""
-    do(f'p.call_method("{call}")')
-    do(SLOW % .25)
-    time.sleep(wait / .25)
-    do(SLOW % .004)
+def slow(pace):
+    """Slow motion: also the short stops after a blow go back to this pace."""
+    do(f'p.set_editor_property("Pace", {pace}); p.set_editor_property("StopUntil", 0.0); G.set_global_time_dilation(w, {pace})')
+
+
+def at(call, wait, name, pitch=-8, yaw=35):
+    """Starts a movement in slow motion and takes the picture when so many seconds of the game have passed."""
+    slow(.05)
+    begin = do(f'p.call_method("{call}"); r = G.get_time_seconds(w)')
+    until = float(begin.rstrip("]").split(", ")[-1]) + wait
+    do(SEE % (pitch, yaw))
+    while float(do("pass").split(",")[1]) < until:
+        time.sleep(.05)
+    slow(.002)
     shoot(name, pitch, yaw)
-    do(SLOW % 1)
+    slow(1)
 
 
 def sheet(name):
@@ -70,7 +77,7 @@ def sheet(name):
 
 
 def back():
-    do(SLOW % 1)
+    slow(1)
     do("p.set_actor_location(G.get_actor_of_class(w, unreal.PlayerStart).get_actor_location(), False, True)")
 
 
@@ -104,11 +111,11 @@ if {"bow", "all"} & set(wanted):
     time.sleep(1.4)
     shoot("drawn", -4, 0)
     do('p.set_editor_property("Loose", True)')
-    do(SLOW % .25)
+    slow(.25)
     time.sleep(.35)
-    do(SLOW % .004)
+    slow(.002)
     shoot("the arrow flies", -4, 0)
-    do(SLOW % 1)
+    slow(1)
     time.sleep(1)
     print(do(SAY), flush=True)
     sheet("bow")
@@ -116,11 +123,11 @@ if {"blade", "all"} & set(wanted):
     do(STILL + NEAR % ("Ghoul", 700))
     do('p.set_editor_property("Busy", 0.0)')
     at("Throw", .28, "she throws", -8, 40)
-    do(SLOW % .25)
+    slow(.25)
     time.sleep(1.1)
-    do(SLOW % .004)
+    slow(.002)
     shoot("the blade flies", -10, 0)
-    do(SLOW % 1)
+    slow(1)
     time.sleep(1.6)
     print("blade is back:", do('r = not p.get_editor_property("BladeOut")'), do(SAY), flush=True)
     sheet("blade")
@@ -144,11 +151,11 @@ if {"boss", "all"} & set(wanted):
             do(BIG + f'b.set_editor_property("Busy", 0.0); b.call_method("Attack", ({far},)); r = b.get_editor_property("Kind")')
             if f", {kind}]" in do(BIG + 'r = b.get_editor_property("Kind")'):
                 break
-        do(SLOW % .25)
+        slow(.25)
         time.sleep(wait / .25)
-        do(SLOW % .004)
+        slow(.002)
         shoot(name, -6, 0)
-        do(SLOW % 1)
+        slow(1)
         time.sleep(1.5)
     print(do(SAY), flush=True)
     do(BIG + 'b.call_method("Hurt", (330.0, p.get_actor_location(), 100.0))')

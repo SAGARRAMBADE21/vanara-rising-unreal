@@ -33,6 +33,8 @@ def variables(b, **kinds):
         else:
             k = edit.get_object_reference_type(k)
         edit.add_member_variable(b, n, k)
+    for n in kinds:
+        edit.set_blueprint_variable_instance_editable(b, n, True)                                  # so that check/battle.py can set them
     edit.compile_blueprint(b)
 def parts(b, *wanted):
     """Components: (name, class, the one it hangs on)."""

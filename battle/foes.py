@@ -20,6 +20,7 @@ def act(name, ghoul, boss, rate=1.0, fade=.12, out=.22):
 LOGIC = f'''
 (event `self.ReceiveBeginPlay`
   (set `self.Health` (`self.Most`))
+  (set `self.Side` (select `bool` (`{V}RandomBool`) :`true` 90.0 :`false` -90.0))
   (set `self.Angle` (`KismetMathLibrary.RandomFloatInRange` -180.0 180.0)))
 
 (event `self.ReceiveTick`
@@ -55,12 +56,21 @@ LOGIC = f'''
           _
           (elif (and (< far (`self.Reach`)) (<= (`self.Pause`) 0.0))
             (`self.Attack` far)
+            (elif (and (not (`self.Boss`)) (> (`self.Pause`) 0.55) (< far 430.0))
+              ; after a strike a ghoul steps back and circles her, so that she is never buried under the pack
+              (set `CharacterMovementComponent.bOrientRotationToMovement` (`self.CharacterMovement`) false)
+              (set `CharacterMovementComponent.MaxWalkSpeed` (`self.CharacterMovement`) 210.0)
+              (bind toward (`{V}Vector_Normal2D` way))
+              (bind round (`{V}RotateAngleAxis` toward (`self.Side`) (0 0 1)))
+              (`self.AddMovementInput` (`{V}Vector_Normal2D` (- round (* toward (`{V}MapRangeClamped` far 260.0 400.0 1.6 -0.25)))) 1.0 false)
+              (`self.Face` way (* Step 8.0))
             (elif (> far (* (`self.Reach`) 0.72))
+              (set `CharacterMovementComponent.bOrientRotationToMovement` (`self.CharacterMovement`) true)
               (set `CharacterMovementComponent.MaxWalkSpeed` (`self.CharacterMovement`) (select `bool` (or (> far 520.0) (<= (`self.Pause`) 0.0)) :`true` (`self.Fast`) :`false` (`self.Slow`)))
               (bind beside (* (`{V}RotateAngleAxis` (1 0 0) (`self.Angle`) (0 0 1)) (`{V}FMin` (* far 0.35) (`self.Spread`))))
               (`self.AddMovementInput` (`{V}Vector_Normal2D` (+ way beside)) 1.0 false)
               (else
-                (`self.Face` way (* Step 6.0))))))))))
+                (`self.Face` way (* Step 6.0)))))))))))
 
 (event `Face`
   (params (Way :type "Vector Structure") (Part :type "Float (double-precision)"))
@@ -296,7 +306,7 @@ for name, s in spec.items():
     i = unreal.load_asset(look)
     i.set_editor_property("parent", unreal.load_asset("{HOME}/Looks/Trail"))
     unreal.MaterialEditingLibrary.set_material_instance_vector_parameter_value(i, "Tint", unreal.LinearColor(*s["tint"]))
-    unreal.MaterialEditingLibrary.set_material_instance_scalar_parameter_value(i, "Power", 5.0)
+    unreal.MaterialEditingLibrary.set_material_instance_scalar_parameter_value(i, "Power", 2.4)
     store.save_loaded_asset(i, only_if_is_dirty=False)
     t.set_material(0, i)
     out.append([name, body.get_skeletal_mesh_asset().get_name(), one.get_editor_property("Most")])

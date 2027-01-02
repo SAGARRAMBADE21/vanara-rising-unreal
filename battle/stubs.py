@@ -1,18 +1,21 @@
 """The battle, step 3: all blueprints as empty shells with their variables and the heads of their events, because they call each other.
-Runs from outside, after battle/bring.py: python battle/stubs.py. Running it again keeps what is there."""
+Runs from outside, after battle/bring.py: python battle/stubs.py heads (the first time; foes, princess and rules must
+follow), python battle/stubs.py (later, adds only new variables)."""
+import sys
+
 from make import ANIM, HOME, inside, not_playing, write
 
 FOE, HER, MODE = HOME + "/BP_Foe", HOME + "/BP_Princess", HOME + "/BP_BattleMode"
 SHELLS = f'''
 foe = blueprint("{FOE}", unreal.Character)
 variables(foe, Health="real", Most="real", Hits="real", Firm="real", Flash="real", Busy="real", Pause="real", StrikeIn="real", Angle="real", Spread="real", Sight="real", Reach="real", Fast="real", Slow="real",
-          Gone="real", TrailWait="real", TrailLong="real", TrailAt="real", Kind="int", Boss="bool", Awake="bool", Dead="bool", Half="bool")
+          Gone="real", TrailWait="real", TrailLong="real", TrailAt="real", Kind="int", Boss="bool", Awake="bool", Dead="bool", Half="bool", Side="real")
 parts(foe, ("Trail", unreal.StaticMeshComponent, "Mesh"))
 for name, mesh in (("ABP_Ghoul", "/Game/Monsters/Ghoul/ghoul_bones"), ("ABP_Boss", "/Game/Monsters/Undead/undead_bones")):
     variables(blueprint("{HOME}/" + name, unreal.AnimInstance, mesh), Speed="real", Dead="bool")
 her = blueprint("{HER}", unreal.Character)
 variables(her, Health="real", Busy="real", StrikeIn="real", Safe="real", Combo="int", Kind="int", Next="bool", Dead="bool", Shaking="real", StopUntil="real", TrailAt="real", TrailFrom="real", TrailLong="real",
-          Bowing="bool", Loose="bool", Drawn="real", Dashing="real", Way="vector", Wait="real", Flash="real", Blade="real", BladeOut="bool", Aimed="vector", Locked=unreal.Actor)
+          Bowing="bool", Loose="bool", Drawn="real", Dashing="real", Way="vector", Wait="real", Flash="real", Blade="real", Pace="real", BladeOut="bool", Aimed="vector", Locked=unreal.Actor)
 parts(her, ("CameraBoom", unreal.SpringArmComponent, "CapsuleComponent"))
 parts(her, ("FollowCamera", unreal.CameraComponent, "CameraBoom"), ("Sword", unreal.StaticMeshComponent, "Mesh"), ("Bow", unreal.StaticMeshComponent, "Mesh"), ("Crescent", unreal.StaticMeshComponent, "Mesh"),
       ("Trail", unreal.StaticMeshComponent, "Mesh"), ("StringA", unreal.StaticMeshComponent, "CapsuleComponent"), ("StringB", unreal.StaticMeshComponent, "CapsuleComponent"), ("Nocked", unreal.StaticMeshComponent, "Mesh"),
@@ -73,5 +76,5 @@ HEADS = {
 if __name__ == "__main__":
     not_playing()
     inside(SHELLS)
-    for path, text in HEADS.items():
+    for path, text in HEADS.items() if "heads" in sys.argv else ():                 # only the first time: the empty heads replace finished logic
         write(path, text)
