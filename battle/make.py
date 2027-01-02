@@ -1,6 +1,7 @@
 """Small helpers for the battle's blueprints (not run by itself): assets, variables, parts, and the text of the logic."""
 import json
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "unreal"))
@@ -61,14 +62,26 @@ def keep(*paths):
 '''
 
 
+def patient(work):
+    """Does it again while Unreal is busy, for example with new models."""
+    for _ in range(40):
+        try:
+            return work()
+        except SystemExit as why:
+            if "slow task" not in str(why):
+                raise
+            time.sleep(3)
+    raise SystemExit("Unreal stays busy")
+
+
 def inside(text):
-    answer = script(COMMON + text)
+    answer = patient(lambda: script(COMMON + text))
     print(answer[:600])
     return answer
 
 
 def write(path, text, kind=BLUE):
-    answer = json.loads(use(kind + "Write", assetPath=path, dsl=text)[0])["returnValue"]
+    answer = json.loads(patient(lambda: use(kind + "Write", assetPath=path, dsl=text))[0])["returnValue"]
     told = [w for w in (answer.get("warnings") or []) if "omitted" not in str(w).lower() and "kept" not in str(w).lower()]
     print("  ", path.split("/")[-1], told or "written")
 
@@ -80,6 +93,26 @@ def still_path(name):
 
 
 # words that are used often in the logic
+SOUNDS = False                                                # the owner set the sounds aside on 2 January; True and a new run of foes.py, princess.py, rules.py bring them back
+NAMES = json.loads((Path(__file__).resolve().parent / "sounds.json").read_text())
+
+
+def sound(name, place=None, loud=1.0, pitch=(.94, 1.06), far="Near", owner=None):
+    """Plays a sound at a place (None: everywhere). Of several variants (name1, name2 ...) one is picked by chance, each time a little higher or lower."""
+    if not SOUNDS:
+        return "_"                                                                  # a statement that does nothing
+    kinds = [n for n in NAMES if n == name or (n.startswith(name) and n[len(name):].isdigit())]
+    path = lambda n: f'"{HOME}/Sounds/{n}.{n}"'
+    if len(kinds) > 1:
+        one = f"(select `int` (`KismetMathLibrary.RandomInteger` {len(kinds)}) " + " ".join(f":`{i}` {path(n)}" for i, n in enumerate(kinds)) + ' :!type "SoundBase Object Reference")'
+    else:
+        one = path(kinds[0])
+    tune = f"(`KismetMathLibrary.RandomFloatInRange` {pitch[0]} {pitch[1]})"
+    if place is None:
+        return f"(`GameplayStatics.PlaySound2D` {one} {loud} {tune})"
+    return f'(`GameplayStatics.PlaySoundAtLocation` {one} {place} (struct) {loud} {tune} 0.0 "{HOME}/Sounds/{far}.{far}")'
+
+
 V = "KismetMathLibrary."
 play = lambda who, anim, rate=1.0, loops=1, fade=.12, out=.22: f'(`AnimInstance.PlaySlotAnimationAsDynamicMontage` (`SkeletalMeshComponent.GetAnimInstance` {who}) "{anim}" "DefaultSlot" {fade} {out} {rate} {loops} -1.0 0.0)'
 effect = lambda name, place, turn="(struct)", size="(1 1 1)": f'(`NiagaraFunctionLibrary.SpawnSystemAtLocation` "/Game/Battle/Effects/{name}.{name}" {place} {turn} {size} true true "None" true)'

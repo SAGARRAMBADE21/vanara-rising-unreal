@@ -40,7 +40,8 @@ FINGERS = {"index_r": [(-.150, .515, .060), (-.156, .485, .068), (-.149, .464, .
            "ring_l": [(.186, .515, .028), (.190, .486, .020), (.183, .468, .020), (.174, .459, .020)], "pinky_l": [(.185, .515, .023), (.188, .489, .010), (.181, .472, .010), (.172, .465, .010)],
            "thumb_l": [(.170, .512, .042), (.166, .496, .045), (.165, .483, .046)]}
 TIPS = {"index_r": (-.133, .438, .065), "middle_r": (-.130, .440, .0565), "ring_r": (-.127, .445, .047), "pinky_r": (-.126, .451, .037), "thumb_r": (-.127, .461, .075),
-        "index_l": (.168, .447, .041), "middle_l": (.163, .448, .029), "ring_l": (.162, .451, .020), "pinky_l": (.161, .457, .010), "thumb_l": (.165, .470, .047), "ball_r": (-.170, .012, .133), "ball_l": (.123, .012, .104), "head": (.011, 1.0, .03)}
+        "index_l": (.168, .447, .041), "middle_l": (.163, .448, .029), "ring_l": (.162, .451, .020), "pinky_l": (.161, .457, .010), "thumb_l": (.165, .470, .047), "hand_r": (-.155, .455, .0565), "hand_l": (.188, .458, .029),                     # without an end the hand would follow the forearm by half
+        "ball_r": (-.170, .012, .133), "ball_l": (.123, .012, .104), "head": (.011, 1.0, .03)}
 HAIR_HIGH, HAIR_SIDE = (.850, .785, .720, .655, .595), dict(r=-.055, m=.014, l=.083)
 HAIR_BACK = (-.045, -.062, -.085, -.105, -.118)
 
@@ -79,7 +80,8 @@ def along(p, points, soft):
     place = (near * np.array(where)).sum(0) / near.sum(0)
     w, left = np.zeros((len(p), len(points) - 1)), np.ones(len(p))
     for k in range(len(points) - 2):
-        over = step(place, long[k + 1] - soft, long[k + 1] + soft)
+        round_ = .6 * soft if k == 2 and len(points) == 5 else soft                    # the wrist bends in a shorter piece than the elbow
+        over = step(place, long[k + 1] - round_, long[k + 1] + round_)
         w[:, k], left = left * (1 - over), left * over
     w[:, -1] = left
     return w, far.min(0)
@@ -167,6 +169,14 @@ def shares(p, t, kind, names):
             v[:, 3] *= 1 - free / np.maximum(v[:, 3], 1e-9) * v[:, 3]
         for j, bone in enumerate(all_[limb]):
             w[:, col[bone]] += v[:, j] * part[:, g]
+        if limb[:3] == "arm":                                                       # turning the hand turns the forearm little by little, and the upper arm stays with the shoulder above
+            for bone, end, near in ((f"upperarm_{s}", f"lowerarm_{s}", ("twist_01", "twist_02", "")), (f"lowerarm_{s}", f"hand_{s}", ("", "twist_02", "twist_01"))):
+                a, b = np.array(JOINTS[bone]), np.array(JOINTS[end])
+                t_ = np.clip(((p - a) @ (b - a) / ((b - a) @ (b - a)) - .08) / .80, 0, 1) * 2
+                all_of = w[:, col[bone]] * (part[:, g] > 0)
+                w[:, col[bone]] -= all_of
+                for j, extra in enumerate(near):
+                    w[:, col[bone[:-1] + extra + "_" + s if extra else bone]] += all_of * np.clip(1 - np.abs(t_ - j), 0, 1)
     # the hair: on the head above, on its chains below; the chains hang on the chest
     down = step(-y, -.872, -.828)
     sides = np.array(list(HAIR_SIDE.values()))

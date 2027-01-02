@@ -14,8 +14,7 @@ import unreal
 
 ARENA, SOURCE, HOME = "/Game/Battle/Arena", "/Game/Maps/Corner", "/Game/Battle"
 X, Y, WIDE = 66.0, 146.0, 21.5                                          # metres
-TREES, LOW, SEEN = 210.0, 110.0, 70.0                                     # metres: no tree farther from the middle, no low plant farther, and how far low plants are drawn
-PLANTED = "Arena planted, trees %.0f m, low %.0f m" % (TREES, LOW)
+PLANTED = "Arena planted as the corner"
 START = (-17.5, -6.0)                                                    # where she stands, from the middle
 GHOULS = [(3, -9), (6, -3), (4, 5), (9, 2), (8, -11)]
 BOSS = (14, 3)
@@ -30,8 +29,9 @@ def ground(x, y):
 
 
 def plant():
-    """Plants the copy again from the same list (corner/trees.py): nothing in the ring (single trees cannot be taken away), and nothing
-    so far off that it cannot be seen from there. Done once; an actor with the distances as its name says so."""
+    """Plants the copy again from the same list (corner/trees.py), only nothing tall in the ring (single trees cannot be taken away).
+    Everything else stands, is drawn and throws shadows as in the corner: the owner wants no change of the look for the sake of speed.
+    Done once; an actor says so by its name."""
     marks = [a for a in actors.get_all_level_actors() if a.get_actor_label().startswith("Arena planted")]
     if [a for a in marks if a.get_actor_label() == PLANTED]:
         return "planted before"
@@ -41,19 +41,12 @@ def plant():
     code = open(os.path.join(root, "corner", "trees.py"), encoding="utf8").read()
     high = ("alder", "oak", "bamboo", "banana", "pachira", "trunk", "stump", "root", "bush", "shrub")
     middling = ("castor", "cassia", "taro", "gold", "youngbanana", "leafy", "rosette")
-    keep = f"places = {{k: [r for r in v if ((r[0] - {X}) ** 2 + (r[1] - {Y}) ** 2) ** .5 > ({WIDE + 3.5} if k in {high} else {WIDE - 1.5} if k in {middling} else 0) and ((r[0] - {X}) ** 2 + (r[1] - {Y}) ** 2) ** .5 < ({TREES} if k in {high} else {LOW})] for k, v in places.items()}}\ngroups = {{}}"
+    keep = f"places = {{k: [r for r in v if ((r[0] - {X}) ** 2 + (r[1] - {Y}) ** 2) ** .5 > ({WIDE + 3.5} if k in {high} else {WIDE - 1.5} if k in {middling} else 0)] for k, v in places.items()}}\ngroups = {{}}"
     for old, new in (('"/Game/Maps/Corner"', f'"{ARENA}"'), ("space = dict(__name__", f"code = code.replace('groups = {{}}', {keep!r}, 1)\nspace = dict(__name__")):
         if code.count(old) != 1:
             raise RuntimeError("corner/trees.py has changed: " + old)
         code = code.replace(old, new)
     exec(compile(code, "trees.py", "exec"), dict(__name__="trees"))
-    tall = ("tropicalPlant_01", "tropicalPlant_02", "tropicalPlant_03", "banana")
-    for a in actors.get_all_level_actors():
-        for c in a.get_components_by_class(unreal.HierarchicalInstancedStaticMeshComponent) if a.get_actor_label().startswith("Plants ") else ():
-            mesh = c.get_editor_property("static_mesh")
-            if mesh and mesh.get_bounds().box_extent.z < 130:                                         # low plants: not drawn from far away, and only the larger ones throw a shadow
-                c.set_cull_distances(int(SEEN * 75), int(SEEN * 100))
-                c.set_cast_shadow(mesh.get_name().startswith(tall))
     mark = actors.spawn_actor_from_class(unreal.Actor, unreal.Vector(0, 0, 0))
     mark.set_actor_label(PLANTED)
     return "planted now"

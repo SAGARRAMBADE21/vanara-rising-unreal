@@ -26,6 +26,8 @@ def bring(name, folder, moving):
     stamp, find = str(os.path.getmtime(source)), lambda: next((a for a in map(store.load_asset, store.list_assets(folder)) if isinstance(a, kind)), None) if store.does_directory_exist(folder) else None
     if find() and store.get_metadata_tag(find(), "source") == stamp:
         return find()
+    if not moving and store.does_directory_exist(folder):                                  # over its own material of the same name Unreal silently keeps the old shape; princess.py, foes.py and rules.py must follow
+        store.delete_directory(folder)
     assets = unreal.InterchangeGenericAssetsPipeline()
     assets.mesh_pipeline.set_editor_properties(dict(import_static_meshes=not moving, import_skeletal_meshes=moving, create_physics_asset=moving))
     assets.common_meshes_properties.set_editor_properties(dict(recompute_normals=False, recompute_tangents=True))
@@ -79,7 +81,7 @@ def material(name, code, inputs=(), blend=None, unlit=False, sides=False, opacit
         node.set_editor_property("texture", unreal.load_asset(picture))
         feed(label, node, "RGB")
     if unlit:
-        feed("Point", edit.create_material_expression(m, unreal.MaterialExpressionVertexColor, -1300, 700))
+        feed("Point", edit.create_material_expression(m, unreal.MaterialExpressionParticleColor, -1300, 700))
         if "Alpha" in code:
             feed("Alpha", nodes[-1][1], "A")
     own.set_editor_properties(dict(code=code, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT4, inputs=rows, description=name))
@@ -222,10 +224,9 @@ def main():
         m = bring(name, f"{HOME}/Arms/{name}", False)
         if name != "crescent":
             m.set_material(0, looks["Trail"] if name.startswith("trail") else looks["Painted"])
-        if not name.startswith("trail"):
-            n = m.get_editor_property("nanite_settings")
-            n.enabled = name != "arrow"
-            m.set_editor_property("nanite_settings", n)
+        n = m.get_editor_property("nanite_settings")
+        n.enabled = name != "arrow" and not name.startswith("trail")                                             # Nanite does not draw light that one looks through
+        m.set_editor_property("nanite_settings", n)
         box = m.get_bounds().box_extent
         told[name] = [m.get_path_name(), round(box.x), round(box.y), round(box.z)]
     store.save_directory(HOME, only_if_is_dirty=False, recursive=True)

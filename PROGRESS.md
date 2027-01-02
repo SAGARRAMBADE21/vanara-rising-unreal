@@ -45,15 +45,18 @@ Asked for on 2 January: war-mode princess against the undead as boss and several
 
 | Part | State |
 | --- | --- |
-| War-mode princess (`figure/war_bones.py`) | the owner's "elven warrior" with the princess's face, painted in the princess's colours; 682,890 triangles, 99 bones. Walks, runs, jumps with Unreal's movements |
-| Her fighting movements (`figure/war_moves.py`) | stance, three strokes, bow, throw, dash, hurt: seen outside Unreal; in the game so far the stance and the strokes |
-| Sword | cut out of the owner's "forest warrior princess"; the part of the handle inside her fist is new. The blue sword was dropped at the owner's wish. The thrown blade still comes from that file |
-| Arena (`battle/arena.py`) | works |
-| Ghouls | wake each other, strike, step back and circle her; "She fell" and the bars work (`check/battle.py look`) |
-| Sword | all three strokes land, 16, 16 and 30 life each (`check/battle.py sword`) |
-| Bow, thrown blade, dash, the boss's own strokes, victory, the key R, `battle.cmd` | written and compiled, **not tested in the game yet** |
-| Effects (`battle/effects.py`) | all nine are built. **At the moment all figures glow white in Unreal:** the node that ties light to the exposure had no input. Corrected in `battle/bring.py`, which must run once more; the result was not seen yet |
-| Speed | in the editor, on battery (graphics chip at 547 MHz): 15 pictures a second, 17 without monsters, so the figures cost little. Not measured on mains |
+| War-mode princess (`figure/war_bones.py`) | the owner's "elven warrior" with the princess's face, painted in the princess's colours; 682,901 triangles, 99 bones |
+| Her hands and movements (`figure/war_moves.py`) | made anew after the owner's "hand movement sucks". Her hands had followed the forearm by half (a missing end of the hand in `war_bones.py`), her trunk turned the wrong way in every stroke, and the sword lay beside the fist. Now every finger closes on the handle, the wrist stays within a wrist's limits (back 40, palm side 36, to the little finger 32 degrees), forearm and upper arm turn along their length, the left hand holds the handle in the third stroke. Walk, run, jump and fall are Unreal's with a hand that holds the sword; she really falls to the ground when she dies. Seen in the game: `check/battle.py hands walk fall`. No arm jumps: `check/arms.py` |
+| Sword | cut out of the owner's "forest warrior princess"; the part of the handle inside her fist is new. All three strokes land (16, 16, 30). The thrown blade comes from the same file |
+| Bow, thrown blade, dash | tested in the game: an arrow takes 24, the blade 13 with every touch and comes back, the dash carries her 3 m |
+| Boss | tested: smash with a ring in the grass, sweep, roar at half its life with three more ghouls, victory, crumbling to ash |
+| Ghouls | wake each other, take turns, step back and circle her |
+| Light trails | follow the blade exactly. They had been invisible, because Nanite draws no light that one looks through, and then old, because Unreal silently keeps the old shape of a still model that is imported again (`battle/bring.py` now clears its folder first) |
+| Jerks | gone: the fight held up for a quarter of a second when the first body crumbled, because Unreal prepares a look only when it is seen for the first time. `BP_Warm` (`battle/rules.py`) shows everything once behind the black picture; memory is tidied there too and not again in the fight; called ghouls rise one after the other. Before: 16 pictures longer than 33 ms, the longest 253 ms; now 3, the longest 40 ms (`check/jerk.py`) |
+| Speed | chip at 86 to 88 °C and slowed by the heat. In the editor window (1530 x 860): 47 pictures a second. Alone with `battle.cmd` in full screen (1920 x 1080, every point computed): 43; with `r.ScreenPercentage 80`: 51 (`check/battle_alone.py`). The chip is the limit (21.5 ms), not the processor |
+| What else would save time | measured one by one with `check/tune.py`. Everything that helps is visible (cheaper light, shadows, clouds, less grass, fewer points), so **nothing of it is used: the owner wants no change of the look** |
+| Sounds | 44 are computed (`battle/sounds.py`) and lie in Unreal, but the owner set them aside on 2 January: `SOUNDS = False` in `battle/make.py`. Nobody has listened to them yet |
+| Not tested | the key R in the game alone; an hour of play |
 
 ## Also in work: two monsters
 
@@ -67,7 +70,7 @@ The owner's files `ghoul monster` and `undead monster`, asked for on 2 January. 
 
 ## Next steps
 
-00. The battle: `sh unreal/start.sh /Game/Battle/Arena`, `python unreal/call.py battle/bring.py`, `python battle/foes.py`, `python battle/princess.py`, look at `python check/battle.py sword`; then test bow, thrown blade, dash, boss, victory and restart in the running game; measure the speed on mains power.
+00. The battle: hear what the owner says about the new hands and strokes. If the sounds are wanted again: `SOUNDS = True` in `battle/make.py`, then `foes.py`, `princess.py`, `rules.py`.
 
 0. Ride through water and over slopes, jump with the unicorn, pause while riding, measure the speed with it. No order at Tripo Studio without a yes that names the price.
 
@@ -137,3 +140,4 @@ Newest last. Every line is a finished step; the hash is its commit.
 | 31 Dec 2026 | The elf has a face and is the player now; the mouse goes around her; less motion blur. While her stage was opened, Unreal closed once because Windows cut off the graphics chip ("device removed"); cause unknown | this commit |
 | 31 Dec 2026 | The elf travels on her unicorn. When the owner says that something "gets blend", it means that one thing goes into another | `25da60d` |
 | 2 Jan 2027 | Two monsters from the owner's files, a ghoul and an undead, have skeletons and five movements each, on the stage only. The owner disliked the first scream of the ghoul: the jaw pulled its nose down and the arms were stretched out; jaw and pose are new. Unreal drops colours of points under Nanite, so they travel in the picture places | this commit |
+| 2 Jan 2027 | The battle: new hands, grip and strokes for the princess; light trails seen for the first time; no jerks any more without any change of the look; bow, blade, dash, boss and victory tested; the battle runs alone with `battle.cmd`. The checks were slow because "localhost" lost two seconds with every call (`unreal/call.py`) | this commit |

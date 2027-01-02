@@ -9,13 +9,13 @@ FOE, HER, MODE = HOME + "/BP_Foe", HOME + "/BP_Princess", HOME + "/BP_BattleMode
 SHELLS = f'''
 foe = blueprint("{FOE}", unreal.Character)
 variables(foe, Health="real", Most="real", Hits="real", Firm="real", Flash="real", Busy="real", Pause="real", StrikeIn="real", Angle="real", Spread="real", Sight="real", Reach="real", Fast="real", Slow="real",
-          Gone="real", TrailWait="real", TrailLong="real", TrailAt="real", Kind="int", Boss="bool", Awake="bool", Dead="bool", Half="bool", Side="real")
+          Gone="real", TrailWait="real", TrailLong="real", TrailAt="real", Kind="int", Boss="bool", Awake="bool", Dead="bool", Half="bool", Side="real", Stride="real")
 parts(foe, ("Trail", unreal.StaticMeshComponent, "Mesh"))
 for name, mesh in (("ABP_Ghoul", "/Game/Monsters/Ghoul/ghoul_bones"), ("ABP_Boss", "/Game/Monsters/Undead/undead_bones")):
     variables(blueprint("{HOME}/" + name, unreal.AnimInstance, mesh), Speed="real", Dead="bool")
 her = blueprint("{HER}", unreal.Character)
 variables(her, Health="real", Busy="real", StrikeIn="real", Safe="real", Combo="int", Kind="int", Next="bool", Dead="bool", Shaking="real", StopUntil="real", TrailAt="real", TrailFrom="real", TrailLong="real",
-          Bowing="bool", Loose="bool", Drawn="real", Dashing="real", Way="vector", Wait="real", Flash="real", Blade="real", Pace="real", BladeOut="bool", Aimed="vector", Locked=unreal.Actor)
+          Bowing="bool", Loose="bool", Drawn="real", Dashing="real", Way="vector", Wait="real", Flash="real", Blade="real", Pace="real", Stride="real", BladeOut="bool", Aimed="vector", Locked=unreal.Actor)
 parts(her, ("CameraBoom", unreal.SpringArmComponent, "CapsuleComponent"))
 parts(her, ("FollowCamera", unreal.CameraComponent, "CameraBoom"), ("Sword", unreal.StaticMeshComponent, "Mesh"), ("Bow", unreal.StaticMeshComponent, "Mesh"), ("Crescent", unreal.StaticMeshComponent, "Mesh"),
       ("Trail", unreal.StaticMeshComponent, "Mesh"), ("StringA", unreal.StaticMeshComponent, "CapsuleComponent"), ("StringB", unreal.StaticMeshComponent, "CapsuleComponent"), ("Nocked", unreal.StaticMeshComponent, "Mesh"),
@@ -31,7 +31,7 @@ ring = blueprint("{HOME}/BP_Ring", unreal.Actor)
 parts(ring, ("Body", unreal.StaticMeshComponent, "DefaultSceneRoot"))
 variables(ring, Age="real")
 mode = blueprint("{MODE}", unreal.load_class(None, "/Game/ThirdPerson/Blueprints/BP_ThirdPersonGameMode.BP_ThirdPersonGameMode_C"))
-variables(mode, Left="int", Ghouls="int", Won="bool", Seen="bool", Boss=unreal.Actor, Shown="real", Waves="int")
+variables(mode, Left="int", Ghouls="int", Won="bool", Seen="bool", Boss=unreal.Actor, Shown="real", Waves="int", Next="real")
 hands = blueprint("{HOME}/BP_BattleHands", unreal.PlayerController)
 variables(hands, Hud=unreal.UserWidget, Calm="real")
 str(keep("{FOE}", "{HER}", "{MODE}", "{HOME}/ABP_Ghoul", "{HOME}/ABP_Boss", "{HOME}/ABP_War", "{HOME}/BP_Arrow", "{HOME}/BP_Crescent", "{HOME}/BP_Ring", "{HOME}/BP_BattleHands"))

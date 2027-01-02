@@ -4,7 +4,7 @@ BP_Foe holds the whole logic; BP_Ghoul and BP_Boss are the same with other numbe
 A foe sleeps until she comes near, screams, runs at her, strikes, waits a moment, strikes again. Blows throw it back; the boss only
 staggers after many. At half its life the boss roars and three more ghouls rise from the ground. Dead ones crumble into ash.
 All waiting is counted in the tick (Busy, Pause, StrikeIn), so nothing goes on after a death or a restart."""
-from make import ANIM, HOME, V, effect, inside, not_playing, play, write
+from make import ANIM, HOME, V, effect, inside, not_playing, play, sound, write
 
 FOE, HER, MODE = HOME + "/BP_Foe", HOME + "/BP_Princess", HOME + "/BP_BattleMode"
 GHOUL, UNDEAD = "/Game/Monsters/Ghoul", "/Game/Monsters/Undead"
@@ -15,6 +15,14 @@ both = lambda a, b, kind=None: f'(select `bool` (`self.Boss`) :`true` {b} :`fals
 def act(name, ghoul, boss, rate=1.0, fade=.12, out=.22):
     """Plays a movement: the ghoul's or the boss's."""
     return f"(if (`self.Boss`) {play('(`self.Mesh`)', move(UNDEAD, boss), rate, 1, fade, out)} (else {play('(`self.Mesh`)', move(GHOUL, ghoul), rate, 1, fade, out)}))"
+
+
+HERE = "(`self.K2_GetActorLocation`)"
+
+
+def say(ghoul, boss, loud=1.0):
+    """A sound of the ghoul's or the boss's throat."""
+    return f'(if (`self.Boss`) {sound(boss, HERE, loud, (.95, 1.05), "Far")} (else {sound(ghoul, HERE, loud * .8, (.88, 1.14))}))'
 
 
 LOGIC = f'''
@@ -29,7 +37,13 @@ LOGIC = f'''
   (set `self.Pause` (`{V}FMax` (- (`self.Pause`) DeltaSeconds) 0.0))
   (if (> (`self.Flash`) 0.0)
     (set `self.Flash` (`{V}FMax` (- (`self.Flash`) (* DeltaSeconds 7.0)) 0.0))
-    (`MeshComponent.SetVectorParameterValueOnMaterials` (`self.Mesh`) "Flash" (* (`{V}MakeVector` 1.0 0.62 0.34) (* (`self.Flash`) 2.2))))
+    (`MeshComponent.SetVectorParameterValueOnMaterials` (`self.Mesh`) "Flash" (* (`{V}MakeVector` 1.0 0.42 0.18) (* (`self.Flash`) 0.15))))
+  ; the ground answers to every step of the boss
+  (if (and (`self.Boss`) (not (`self.Dead`)))
+    (set `self.Stride` (+ (`self.Stride`) (* (`{V}VSizeXY` (`self.GetVelocity`)) DeltaSeconds)))
+    (if (> (`self.Stride`) 105.0)
+      (set `self.Stride` 0.0)
+      {sound("boss_step", HERE, .7, (.92, 1.08), "Far")}))
   (if (`self.Dead`)
     (`self.Fade` DeltaSeconds)
     (else
@@ -55,7 +69,14 @@ LOGIC = f'''
         (elif (`{HER}.Dead` Her)
           _
           (elif (and (< far (`self.Reach`)) (<= (`self.Pause`) 0.0))
-            (`self.Attack` far)
+            ; the ghouls take turns: one begins, the next may begin nearly a second later
+            (bind rules (cast `{MODE}` (`GameplayStatics.GetGameMode`) :!pure true))
+            (if (or (`self.Boss`) (> (`GameplayStatics.GetTimeSeconds`) (`{MODE}.Next` rules)))
+              (if (not (`self.Boss`))
+                (set `{MODE}.Next` rules (+ (`GameplayStatics.GetTimeSeconds`) 0.85)))
+              (`self.Attack` far)
+              (else
+                (set `self.Pause` (`{V}RandomFloatInRange` 0.6 1.1))))
             (elif (and (not (`self.Boss`)) (> (`self.Pause`) 0.55) (< far 430.0))
               ; after a strike a ghoul steps back and circles her, so that she is never buried under the pack
               (set `CharacterMovementComponent.bOrientRotationToMovement` (`self.CharacterMovement`) false)
@@ -82,6 +103,7 @@ LOGIC = f'''
   (set `self.Busy` {both("2.3", "3.1")})
   (set `self.Pause` (`{V}RandomFloatInRange` 2.0 3.6))
   {act("WakeUp", "Scream", "Roar", 1.1)}
+  {say("ghoul_scream", "boss_roar")}
   ; one scream wakes the whole pack, one after the other
   (if (not (`self.Boss`))
     (`KismetSystemLibrary.Delay` (`{V}RandomFloatInRange` 0.5 1.6))
@@ -96,6 +118,7 @@ LOGIC = f'''
 (event `Attack`
   (params (Far :type "Float (double-precision)"))
   (`CharacterMovementComponent.StopMovementImmediately` (`self.CharacterMovement`))
+  {say("ghoul_growl", "boss_growl", .9)}
   (if (`self.Boss`)
     (if (or (> Far 400.0) (`{V}RandomBoolWithWeight` 0.5))
       (set `self.Kind` 1)
@@ -109,6 +132,7 @@ LOGIC = f'''
         (set `self.StrikeIn` 0.84)
         (set `self.Pause` (`{V}RandomFloatInRange` 2.2 3.2))
         {play('(`self.Mesh`)', move(UNDEAD, "Sweep"), 1.06)}
+        {sound("boss_sweep", HERE, 1.0, (.62, .68), "Far")}
         (`self.Streak` 0.64 0.62)))
     (else
       (set `self.Kind` 0)
@@ -116,6 +140,7 @@ LOGIC = f'''
       (set `self.StrikeIn` 0.50)
       (set `self.Pause` (`{V}RandomFloatInRange` 2.3 4.6))
       {play('(`self.Mesh`)', move(GHOUL, "Claw"), 1.1)}
+      {sound("swing", HERE, .5, (.56, .66))}
       (`self.Streak` 0.29 0.36))))
 
 (event `Strike`
@@ -128,23 +153,24 @@ LOGIC = f'''
   (switch `int` (`self.Kind`)
     (:`0`
       (if (and (< near 195.0) (> front 0.35))
-        (`{HER}.Hurt` Her 7.0 here))
+        (`{HER}.Hurt` Her 5.0 here))
       (set `self.Kind` 3)
       (set `self.StrikeIn` 0.50))
     (:`1`
       (bind spot (- (+ here (* ahead 215.0)) (0 0 112)))
       {effect("Slam", "spot")}
+      {sound("slam", "spot", 1.0, (.94, 1.05), "Far")}
       (`self.Ring` spot)
       (`{HER}.Shake` Her (`{V}MapRangeClamped` near 200.0 1500.0 26.0 5.0))
       (if (and (< (`{V}VSizeXY` (- (`Actor.K2_GetActorLocation` Her) spot)) 330.0) (< (.z toher) 90.0))
-        (`{HER}.Hurt` Her 26.0 spot)))
+        (`{HER}.Hurt` Her 22.0 spot)))
     (:`2`
       (`{HER}.Shake` Her 7.0)
       (if (and (< near 400.0) (> front -0.05))
-        (`{HER}.Hurt` Her 18.0 here)))
+        (`{HER}.Hurt` Her 15.0 here)))
     (:`3`
       (if (and (< near 205.0) (> front 0.25))
-        (`{HER}.Hurt` Her 9.0 here)))))
+        (`{HER}.Hurt` Her 6.0 here)))))
 
 ; the light trail of a claw: it begins after a moment and runs for a while
 (event `Streak`
@@ -177,6 +203,7 @@ LOGIC = f'''
           (set `self.TrailLong` 0.0)
           (set `self.Busy` {both("0.5", "0.9")})
           (set `self.Pause` (`{V}FMax` (`self.Pause`) 0.7))
+          {say("ghoul_hurt", "boss_hurt")}
           {act("Hurt", "Hurt", "Hurt", both("1.0", "0.6") if False else 1.0, .05)})
         (if (and (`self.Boss`) (not (`self.Half`)) (< (`self.Health`) (* (`self.Most`) 0.5)))
           (`self.Rage`))))))
@@ -188,6 +215,7 @@ LOGIC = f'''
   (set `self.Pause` 0.6)
   (set `self.Fast` (* (`self.Fast`) 1.2))
   {play('(`self.Mesh`)', move(UNDEAD, "Roar"), 1.1)}
+  {sound("boss_roar", HERE, 1.0, (.86, .92), "Far")}
   (`{MODE}.Call` (cast `{MODE}` (`GameplayStatics.GetGameMode`) :!pure true) 3 (`self.K2_GetActorLocation`)))
 
 (event `Die`
@@ -195,6 +223,7 @@ LOGIC = f'''
   (set `self.StrikeIn` 0.0)
   (set `self.TrailLong` 0.0)
   (set `self.Gone` 0.0)
+  {say("ghoul_die", "boss_die")}
   (`AnimInstance.Montage_Stop` (`SkeletalMeshComponent.GetAnimInstance` (`self.Mesh`)) 0.15 null)
   (`PrimitiveComponent.SetCollisionResponseToChannel` (`self.CapsuleComponent`) "ECC_Pawn" "ECR_Ignore")
   (`PrimitiveComponent.SetCollisionResponseToChannel` (`self.CapsuleComponent`) "ECC_Camera" "ECR_Ignore")
@@ -209,6 +238,7 @@ LOGIC = f'''
   (bind start {both("2.9", "4.6")})
   (if (and (< before start) (>= now start))
     (`PrimitiveComponent.SetMaterial` (`self.Mesh`) 0 {both(f'"{HOME}/Looks/GhoulGone.GhoulGone"', f'"{HOME}/Looks/PaintedGone.PaintedGone"', "MaterialInterface Object Reference")})
+    {sound("ash", HERE, .7)}
     {effect("Ash", "(+ (`self.K2_GetActorLocation`) (+ (* (`self.GetActorForwardVector`) 60.0) (0 0 -60)))", "(struct)", both("(1 1 1)", "(1.8 1.8 1.8)", "Vector Structure"))})
   (if (> now start)
     (`MeshComponent.SetScalarParameterValueOnMaterials` (`self.Mesh`) "Gone" (`{V}FMin` (/ (- now start) 1.9) 1.0)))
@@ -273,8 +303,8 @@ def graph(home, slow, fast, slow_at, fast_at):
 BODIES = f'''
 foe = unreal.load_asset("{FOE}")
 spec = dict(
-    BP_Ghoul=dict(mesh="/Game/Monsters/Ghoul/ghoul_bones", moves="ABP_Ghoul", look="Ghoul", trail="trail_GhoulClaw", tint=(1.0, .30, .12, 1), radius=46.0, half=80.0, turn=420.0,
-                  Boss=False, Most=60.0, Reach=165.0, Fast=470.0, Slow=135.0, Sight=1350.0, Spread=150.0, Firm=1.0),
+    BP_Ghoul=dict(mesh="/Game/Monsters/Ghoul/ghoul_bones", moves="ABP_Ghoul", look="Ghoul", trail="trail_GhoulClaw", tint=(1.0, .30, .12, 1), radius=62.0, half=80.0, turn=420.0,
+                  Boss=False, Most=48.0, Reach=165.0, Fast=470.0, Slow=135.0, Sight=1350.0, Spread=150.0, Firm=1.0),
     BP_Boss=dict(mesh="/Game/Monsters/Undead/undead_bones", moves="ABP_Boss", look="Painted", trail="trail_UndeadSweep", tint=(1.0, .42, .12, 1), radius=82.0, half=116.0, turn=170.0,
                  Boss=True, Most=620.0, Reach=330.0, Fast=330.0, Slow=130.0, Sight=1750.0, Spread=0.0, Firm=130.0))
 out = []
@@ -288,7 +318,7 @@ for name, s in spec.items():
     body.set_anim_instance_class(unreal.load_class(None, "{HOME}/%s.%s_C" % (s["moves"], s["moves"])))
     body.set_editor_properties(dict(relative_location=unreal.Vector(0, 0, -s["half"] - 1), relative_rotation=unreal.Rotator(roll=0, pitch=0, yaw=-90)))
     body.set_material(0, unreal.load_asset("{HOME}/Looks/" + s["look"]))
-    body.set_editor_properties(dict(visibility_based_anim_tick_option=unreal.VisibilityBasedAnimTickOption.ONLY_TICK_POSE_WHEN_RENDERED, enable_update_rate_optimizations=True))        # those far away or unseen move less often
+    body.set_editor_properties(dict(visibility_based_anim_tick_option=unreal.VisibilityBasedAnimTickOption.ONLY_TICK_POSE_WHEN_RENDERED))        # one that nobody sees does not have to move its bones
     for c in (one.get_editor_property("capsule_component"), body):                                          # they do not push the camera
         c.set_collision_response_to_channel(unreal.CollisionChannel.ECC_CAMERA, unreal.CollisionResponseType.ECR_IGNORE)
     one.set_editor_property("use_controller_rotation_yaw", False)

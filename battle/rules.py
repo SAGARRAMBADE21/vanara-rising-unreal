@@ -1,9 +1,11 @@
 """The battle, step 6: its rules, the bars on the screen and the keys. Runs from outside, after battle/stubs.py: python battle/rules.py
 
 Five ghouls come first. When two are left or when she walks up to it, the boss wakes. It wins who stands longest. R begins again.
-Writes /Game/Battle/Hud (bars and words), BP_BattleHands (keys) and BP_BattleMode (who is left, who comes next)."""
+Writes /Game/Battle/Hud (bars and words), BP_BattleHands (keys), BP_BattleMode (who is left, who comes next) and BP_Warm: every effect, light
+trail and crumbling body, shown once behind the black picture at the start. Unreal prepares a look only when it is seen for the first time, and
+that held the fight up for a quarter of a second (python check/jerk.py)."""
 from foes import FOE, HER, MODE, V
-from make import HOME, effect, inside, not_playing, write
+from make import HOME, effect, inside, not_playing, sound, write
 
 SKY = 2                                                                        # the light of the battle: 0 day, 1 sunrise, 2 sunset, 3 night, 4 northern lights
 HANDS, HUD = HOME + "/BP_BattleHands", HOME + "/Hud"
@@ -67,7 +69,8 @@ KEYS = f'''
   (bind page (`|CreateWidget` "{HUD}.Hud_C" self))
   (set `self.Hud` page)
   (`UserWidget.AddToViewport` page 10)
-  (`WidgetBlueprintLibrary.SetInputMode_GameOnly` self))
+  (`WidgetBlueprintLibrary.SetInputMode_GameOnly` self)
+  {sound("forest", None, .55, (1.0, 1.0))})
 
 (event `Key|R`
   (:`Pressed`
@@ -105,12 +108,22 @@ RULES = f'''
   ; only here and now: the sky that the player chose and saved stays as it is
   (if (`KismetSystemLibrary.IsValid` sky)
     (`/Game/Sky/Sky.Choose` sky {SKY} 0.01))
+  ; Unreal tidies its memory once a minute and the picture stands still for it: here it does so now, behind the black picture, and not again in the fight
+  (`KismetSystemLibrary.CollectGarbage`)
+  (`KismetSystemLibrary.ExecuteConsoleCommand` "gc.TimeBetweenPurgingPendingKillObjects 1200")
+  (bind eyes (`GameplayStatics.GetPlayerCameraManager` 0))
+  (bind ahead (`{V}GetForwardVector` (`PlayerCameraManager.GetCameraRotation` eyes)))
+  (`|SpawnActorFromClass` "{HOME}/BP_Warm.BP_Warm_C" (`{V}MakeTransform` (+ (`PlayerCameraManager.GetCameraLocation` eyes) (* ahead 650.0)) (`{V}MakeRotator` 0.0 0.0 (+ 180.0 (.yaw (`PlayerCameraManager.GetCameraRotation` eyes)))) (1 1 1)) "AlwaysSpawn")
   (for one (`GameplayStatics.GetAllActorsOfClass` "{FOE}.BP_Foe_C")
     (bind foe (cast `{FOE}` one :!pure true))
     (if (`{FOE}.Boss` foe)
       (set `self.Boss` one)
       (else
         (set `self.Ghouls` (+ (`self.Ghouls`) 1))))))
+
+(event `self.ReceiveEndPlay`
+  (params (EndPlayReason :type "EEndPlayReason Enum" :default "Destroyed"))
+  (`KismetSystemLibrary.ExecuteConsoleCommand` "gc.TimeBetweenPurgingPendingKillObjects 61.1"))
 
 (event `BossSeen`
   (set `self.Seen` true))
@@ -120,6 +133,7 @@ RULES = f'''
   (if `Was Boss`
     (set `self.Won` true)
     (`KismetSystemLibrary.Delay` 0.7)
+    {sound("victory", None, .6, (1.0, 1.0))}
     (for one (`GameplayStatics.GetAllActorsOfClass` "{FOE}.BP_Foe_C")
       (bind foe (cast `{FOE}` one :!pure true))
       (if (not (`{FOE}.Dead` foe))
@@ -131,18 +145,54 @@ RULES = f'''
         (if (not (`{FOE}.Awake` big))
           (`{FOE}.WakeUp` big))))))
 
-; ghouls rise from the ground round the boss
+; ghouls rise from the ground round the boss, one after the other: three in the same picture held the game up
 (event `Call`
   (params (Many :type Integer) (Where :type "Vector Structure"))
-  (for i (range Many)
-    (bind way (`{V}RotateAngleAxis` (520 0 0) (+ (* (`{V}Conv_IntToDouble` i) 120.0) (`{V}RandomFloatInRange` -30.0 30.0)) (0 0 1)))
+  (set `self.Waves` Many)
+  (`self.Rise One`))
+
+(event `Rise One`
+  (if (and (> (`self.Waves`) 0) (`KismetSystemLibrary.IsValid` (`self.Boss`)))
+    (set `self.Waves` (- (`self.Waves`) 1))
+    (bind Where (`Actor.K2_GetActorLocation` (`self.Boss`)))
+    (bind way (`{V}RotateAngleAxis` (520 0 0) (+ (* (`{V}Conv_IntToDouble` (`self.Waves`)) 120.0) (`{V}RandomFloatInRange` -30.0 30.0)) (0 0 1)))
     (bind (found firm) (`KismetSystemLibrary.LineTraceSingle` (+ Where way (0 0 400)) (+ Where way (0 0 -600)) "TraceTypeQuery1" false _ "None" true))
     (bind (_a _b _c _d _e spot) (`GameplayStatics.BreakHitResult` found))
     (if firm
       {effect("Rise", "spot")}
+      {sound("rise", "spot", .9, (.9, 1.1), "Far")}
       (bind new (`|SpawnActorFromClass` "{HOME}/BP_Ghoul.BP_Ghoul_C" (`{V}MakeTransform` (+ spot (0 0 86)) (`{V}MakeRotator` 0.0 0.0 (`{V}RandomFloatInRange` 0.0 360.0)) (1 1 1)) "AlwaysSpawn"))
       (`{FOE}.WakeUp` (cast `{FOE}` new :!pure true))
-      (set `self.Ghouls` (+ (`self.Ghouls`) 1)))))
+      (set `self.Ghouls` (+ (`self.Ghouls`) 1)))
+    (`KismetSystemLibrary.Delay` 0.22)
+    (`self.Rise One`)))
+'''
+WARM = f'''
+b = blueprint("{HOME}/BP_Warm", unreal.Actor)
+LOOK = "{HOME}/Looks/"
+no = unreal.CollisionEnabled.NO_COLLISION
+plane, rod = "/Engine/BasicShapes/Plane", "/Engine/BasicShapes/Cylinder"
+still_ones = [("Arrow", still("arrow"), None), ("Crescent", still("crescent"), None), ("Bow", still("bow"), None), ("Ring", plane, "Ring"), ("Halo", plane, "Ring_Blade"), ("String", rod, "Light")]
+still_ones += [("Trail" + k, still("trail_" + k), look) for k, look in (("SlashA", "Trail"), ("SlashB", "Trail"), ("SlashC", "Trail"), ("GhoulClaw", "Trail_BP_Ghoul"), ("UndeadSweep", "Trail_BP_Boss"))]
+bodies = [("Ghoul", "/Game/Monsters/Ghoul/ghoul_bones", "GhoulGone"), ("Undead", "/Game/Monsters/Undead/undead_bones", "PaintedGone")]
+fx = [p.split(".")[-1] for p in store.list_assets("{HOME}/Effects") if isinstance(unreal.load_asset(p), unreal.NiagaraSystem)]
+parts(b, *[(n, unreal.StaticMeshComponent, "DefaultSceneRoot") for n, _, _ in still_ones], *[(n, unreal.SkeletalMeshComponent, "DefaultSceneRoot") for n, _, _ in bodies],
+      *[("Fx" + n, unreal.NiagaraComponent, "DefaultSceneRoot") for n in fx], ("Shine", unreal.PointLightComponent, "DefaultSceneRoot"))
+for i, (n, mesh, look) in enumerate(still_ones + bodies):
+    c = part(b, n)
+    mesh = unreal.load_asset(mesh) if isinstance(mesh, str) else mesh
+    c.set_static_mesh(mesh) if isinstance(mesh, unreal.StaticMesh) else c.set_skeletal_mesh_asset(mesh)
+    if look:
+        c.set_material(0, unreal.load_asset(LOOK + look))
+    c.set_collision_enabled(no)
+    c.set_editor_property("relative_location", unreal.Vector(0, (i % 6 - 2.5) * 70, (i // 6 - 1) * 60))
+    if "Trail" in n or look in ("Ring", "Ring_Blade", "Light"):
+        c.set_editor_property("cast_shadow", False)
+for i, n in enumerate(fx):
+    part(b, "Fx" + n).set_editor_properties(dict(asset=unreal.load_asset("{HOME}/Effects/" + n), auto_activate=True, relative_location=unreal.Vector(-60, (i % 5 - 2) * 70, (i // 5) * 70)))
+part(b, "Shine").set_editor_properties(dict(intensity=2600.0, attenuation_radius=420.0, light_color=unreal.Color(90, 255, 130), cast_shadows=False))
+default("{HOME}/BP_Warm").set_editor_property("initial_life_span", 2.6)
+str([fx, keep("{HOME}/BP_Warm")])
 '''
 NUMBERS = f'''
 one = default("{MODE}")
@@ -153,6 +203,8 @@ str(keep("{MODE}", "{HANDS}"))
 if __name__ == "__main__":
     not_playing()
     inside(PAGE)
+    inside(WARM)
     write(HANDS, KEYS)
+    write(MODE, "\n(event `Rise One` _)\n")                                          # it calls itself, so its name must be there first
     write(MODE, RULES)
     inside(NUMBERS)

@@ -9,13 +9,12 @@ import json
 import numpy as np
 
 from foes import FOE, HER, MODE, V
-from make import ANIM, HOME, effect, inside, not_playing, play, script, write
+from make import ANIM, HOME, SOUNDS, effect, inside, not_playing, play, script, sound, write
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
 HELD, ARMS, TRAILS = (json.loads((HERE / f"Saved/warrior/{n}.json").read_text()) for n in ("held", "arms", "trails"))
 WAR = HOME + "/War"
-MANNY = "/Game/Characters/Mannequins/Anims"
 move = lambda name: f"{WAR}/{name}.{name}"
 MESH = "(`self.Mesh`)"
 # movement, seconds, when the blade lands, damage, reach, how wide (cosine), push, step forward, when the next stroke may begin
@@ -24,6 +23,8 @@ QUICK = 1.12                                                                    
 
 THINGS = '(`|MakeArray` "ObjectTypeQuery1" "ObjectTypeQuery2" "ObjectTypeQuery3" :!type "EObjectTypeQuery Enum")'          # land and rocks, loose things, figures
 pick = lambda k: "(select `int` (`self.Combo`) " + " ".join(f":`{i}` {s[k] if k not in (1, 2, 8) else s[k] / QUICK:.3f}" for i, s in enumerate(STROKES)) + ")"
+HERE = "(`self.K2_GetActorLocation`)"
+SPIN = '(`GameplayStatics.SpawnSoundAttached` "/Game/Battle/Sounds/blade_spin.blade_spin" (`self.K2_GetRootComponent`) "None" (0 0 0) (struct) "KeepRelativeOffset" true 0.9 1.0 0.0 "/Game/Battle/Sounds/Near.Near" null true)' if SOUNDS else "_"
 slash = "(switch `int` (`self.Combo`) " + " ".join(f"(:`{i}` {play(MESH, move(s[0]), QUICK, 1, .07, .2)} (`StaticMeshComponent.SetStaticMesh` (`self.Trail`) \"%trail_{s[0]}%\") (set `self.TrailFrom` {TRAILS[s[0]]['start'] / QUICK:.3f}) (set `self.TrailLong` {(TRAILS[s[0]]['end'] - TRAILS[s[0]]['start']) / QUICK:.3f}))" for i, s in enumerate(STROKES)) + ")"
 key = lambda name, down, up=None: f"(event `Key|{name}` (:`Pressed` {down})" + (f" (:`Released` {up})" if up else "") + ")"
 foes = f'(`GameplayStatics.GetAllActorsOfClass` "{FOE}.BP_Foe_C")'
@@ -38,14 +39,10 @@ LOGIC = f'''
   (bind eyes (`GameplayStatics.GetPlayerCameraManager` 0))
   (`PlayerCameraManager.SetManualCameraFade` eyes 1.0 (struct :`A` 1.0) false)
   (`KismetSystemLibrary.ExecuteConsoleCommand` "grass.MaxCreatePerFrame 64")
-  (`KismetSystemLibrary.ExecuteConsoleCommand` "grass.CullDistanceScale 0.85")
   (`KismetSystemLibrary.Delay` 3.0)
   (`KismetSystemLibrary.ExecuteConsoleCommand` "grass.MaxCreatePerFrame 4")
   (`PlayerCameraManager.StartCameraFade` eyes 1.0 0.0 1.5 (struct :`A` 1.0) false false))
 
-(event `self.ReceiveEndPlay`
-  (params (EndPlayReason :type "EEndPlayReason Enum" :default "Destroyed"))
-  (`KismetSystemLibrary.ExecuteConsoleCommand` "grass.CullDistanceScale 1.0"))
 
 (event `EnhancedInput|/Game/Input/Actions/IA_Move`
   (params (ActionValue :type "Vector2D Structure") (ElapsedSeconds :type "Float (double-precision)") (TriggeredSeconds :type "Float (double-precision)") (InputAction :type "InputAction Object Reference" :default "/Game/Input/Actions/IA_Move.IA_Move"))
@@ -117,9 +114,15 @@ LOGIC = f'''
     (set `MovementComponent.Velocity` (`self.CharacterMovement`) (+ (* (`self.Way`) 1150.0) (`{V}MakeVector` 0.0 0.0 (.z (`self.GetVelocity`))))))
   (`self.Arms` DeltaSeconds)
   (`self.Trails` DeltaSeconds)
+  ; her steps in the grass: one for every metre and a half
+  (if (not (or (`self.Dead`) (`NavMovementComponent.IsFalling` (`self.CharacterMovement`))))
+    (set `self.Stride` (+ (`self.Stride`) (* (`{V}VSizeXY` (`self.GetVelocity`)) DeltaSeconds)))
+    (if (> (`self.Stride`) 150.0)
+      (set `self.Stride` 0.0)
+      {sound("step", HERE, .32, (.86, 1.14))}))
   (if (> (`self.Flash`) 0.0)
     (set `self.Flash` (`{V}FMax` (- (`self.Flash`) (* DeltaSeconds 5.0)) 0.0))
-    (`MeshComponent.SetVectorParameterValueOnMaterials` {MESH} "Flash" (* (1 0.10 0.05) (* (`self.Flash`) 0.9))))
+    (`MeshComponent.SetVectorParameterValueOnMaterials` {MESH} "Flash" (* (1 0.10 0.05) (* (`self.Flash`) 0.4))))
   ; the picture shakes after a blow and comes to rest
   (set `self.Shaking` (`{V}FMax` (- (`self.Shaking`) (* DeltaSeconds (+ 14.0 (* (`self.Shaking`) 5.0)))) 0.0))
   (set `SpringArmComponent.SocketOffset` (`self.CameraBoom`) (+ (`{V}VInterpTo` (`SpringArmComponent.SocketOffset` (`self.CameraBoom`)) (select `bool` (`self.Bowing`) :`true` (0 78 62) :`false` (0 40 92)) DeltaSeconds 9.0) (* (`{V}RandomUnitVector`) (`self.Shaking`))))
@@ -159,6 +162,10 @@ LOGIC = f'''
         (set `self.StrikeIn` {pick(2)})
         (set `self.TrailAt` 0.0)
         {slash}
+        (if (== (`self.Combo`) 2)
+          {sound("swing_heavy", HERE, .95, (.95, 1.03))}
+          (else
+            {sound("swing", HERE, .8, (.88, 1.02))}))
         (`self.LaunchCharacter` (* (`self.GetActorForwardVector`) {pick(7)}) true false)))))
 
 ; the blade lands: everybody in front of her within reach
@@ -178,6 +185,10 @@ LOGIC = f'''
 (event `Landed`
   (params (Place :type "Vector Structure") (Much :type "Float (double-precision)"))
   {effect("Hit", "Place", "(`self.K2_GetActorRotation`)")}
+  (if (> Much 20.0)
+    {sound("hit_heavy", "Place", 1.0, (.93, 1.05))}
+    (else
+      {sound("hit", "Place", .9, (.90, 1.12))}))
   {effect("Bone", "Place")}
   (`self.Shake` (* Much 0.24))
   (`GameplayStatics.SetGlobalTimeDilation` (* (`self.Pace`) 0.06))
@@ -196,12 +207,14 @@ LOGIC = f'''
     (set `self.Busy` 9.0)
     (`SceneComponent.SetVisibility` (`self.Bow`) true true)
     (`SceneComponent.SetVisibility` (`self.Sword`) false true)
+    {sound("bow_draw", HERE, .75, (.95, 1.05))}
     {play(MESH, move("Shoot"), 1.0, 1, .12, .2)}))
 
 (event `Let Fly`
   (bind eyes (`GameplayStatics.GetPlayerCameraManager` 0))
   (bind from (+ (`SceneComponent.GetSocketLocation` {MESH} "hand_l") (* (`self.GetActorForwardVector`) 12.0)))
   (`|SpawnActorFromClass` "{HOME}/BP_Arrow.BP_Arrow_C" (`{V}MakeTransform` from (`{V}Conv_VectorToRotator` (- (`self.Aimed`) from)) (1 1 1)) "AlwaysSpawn")
+  {sound("bow_release", "from", .95, (.96, 1.05))}
   (`self.Shake` 1.5))
 
 (event `Throw`
@@ -211,8 +224,11 @@ LOGIC = f'''
     (set `self.Busy` 0.72)
     (set `self.StrikeIn` 0.32)
     (`SceneComponent.SetVisibility` (`self.Crescent`) true true)
-    (bind goal (select `bool` (`KismetSystemLibrary.IsValid` (`self.Locked`)) :`true` (`Actor.K2_GetActorLocation` (`self.Locked`)) :`false` (+ (`self.K2_GetActorLocation`) (* (`self.GetActorForwardVector`) 1200.0))))
-    (set `self.Aimed` goal)
+    (if (`KismetSystemLibrary.IsValid` (`self.Locked`))
+      (set `self.Aimed` (`Actor.K2_GetActorLocation` (`self.Locked`)))
+      (else
+        (set `self.Aimed` (+ (`self.K2_GetActorLocation`) (* (`self.GetActorForwardVector`) 1200.0)))))
+    {sound("blade_throw", HERE, .9, (.97, 1.04))}
     {play(MESH, move("Throw"), 1.1, 1, .08, .2)}))
 
 (event `Dash`
@@ -225,6 +241,7 @@ LOGIC = f'''
     (set `self.Busy` 0.50)
     (set `self.Safe` 0.46)
     (set `self.Dashing` 0.26)
+    {sound("dash", HERE, .8, (.94, 1.08))}
     {play(MESH, move("Dash"), 1.0, 1, .05, .18)}
     {effect("Step", "(+ (`self.K2_GetActorLocation`) (0 0 -86))")}))
 
@@ -237,10 +254,12 @@ LOGIC = f'''
     (set `self.Safe` 0.55)
     (`self.Shake` (* Amount 0.6))
     {effect("Bone", "(+ (`self.K2_GetActorLocation`) (0 0 30))")}
+    {sound("her_hurt", HERE, 1.0, (.92, 1.08))}
     (`self.LaunchCharacter` (+ (* away (* Amount 24.0)) (0 0 60)) true true)
     (if (<= (`self.Health`) 0.0)
       (set `self.Dead` true)
       (set `self.Bowing` false)
+      {sound("fell", None, .55, (1.0, 1.0))}
       (`AnimInstance.Montage_Stop` (`SkeletalMeshComponent.GetAnimInstance` {MESH}) 0.15 null)
       (else
         (if (and (> Amount 12.0) (not (`self.Bowing`)))
@@ -320,7 +339,7 @@ GRAPH = f'''
 (animgraph `AnimGraph`
   (bind Moves (`StateMachine` :`Machine` `Moves`))
   (bind Acts (`Slot` :`Source` Moves))
-  (bind Falls (`SequencePlayer` :`Sequence` {MANNY}/Death/MM_Death_Front_01.MM_Death_Front_01 :`bLoopAnimation` false))
+  (bind Falls (`SequencePlayer` :`Sequence` {move("Death")} :`bLoopAnimation` false))
   (bind Whole (`BlendListByBool` :`BlendPose_0` Falls :`BlendPose_1` Acts :`bActiveValue` (`self.Dead`) :`BlendTime` [0.2 0.2]))
   (bind Root_0 (`Root` :`Result` Whole)))
 
@@ -330,16 +349,16 @@ GRAPH = f'''
     (bind A (`SequencePlayer` :`Sequence` {move("Stance")}))
     (bind R (`StateResult` :`Result` A)))
   (state `Walk`
-    (bind A (`SequencePlayer` :`Sequence` {MANNY}/Unarmed/Walk/MF_Unarmed_Walk_Fwd.MF_Unarmed_Walk_Fwd :`PlayRate` (`{V}FClamp` (/ (`self.Speed`) 200.0) 0.5 1.5)))
+    (bind A (`SequencePlayer` :`Sequence` {move("Walk")} :`PlayRate` (`{V}FClamp` (/ (`self.Speed`) 200.0) 0.5 1.5)))
     (bind R (`StateResult` :`Result` A)))
   (state `Run`
-    (bind A (`SequencePlayer` :`Sequence` {MANNY}/Unarmed/Jog/MF_Unarmed_Jog_Fwd.MF_Unarmed_Jog_Fwd :`PlayRate` (`{V}FClamp` (/ (`self.Speed`) 500.0) 0.6 1.25)))
+    (bind A (`SequencePlayer` :`Sequence` {move("Run")} :`PlayRate` (`{V}FClamp` (/ (`self.Speed`) 500.0) 0.6 1.25)))
     (bind R (`StateResult` :`Result` A)))
   (state `Jump` :`bAlwaysResetOnEntry` true
-    (bind A (`SequencePlayer` :`Sequence` {MANNY}/Unarmed/Jump/MM_Jump.MM_Jump :`StartPosition` 0.08 :`bLoopAnimation` false))
+    (bind A (`SequencePlayer` :`Sequence` {move("Jump")} :`StartPosition` 0.08 :`bLoopAnimation` false))
     (bind R (`StateResult` :`Result` A)))
   (state `Fall`
-    (bind A (`SequencePlayer` :`Sequence` {MANNY}/Unarmed/Jump/MM_Fall_Loop.MM_Fall_Loop))
+    (bind A (`SequencePlayer` :`Sequence` {move("Fall")}))
     (bind R (`StateResult` :`Result` A)))
   (transition `Stand` `Walk` :`CrossfadeDuration` 0.15 :`BlendMode` Cubic (rule (> (`self.Speed`) 25.0)))
   (transition `Walk` `Stand` :`CrossfadeDuration` 0.22 :`BlendMode` Cubic (rule (< (`self.Speed`) 20.0)))
@@ -374,6 +393,7 @@ ARROW = f'''
         (bind foe (cast `{FOE}` who :!pure true))
         (`self.K2_SetActorLocationAndRotation` (- spot (* (`{V}Normal` (`self.Speed`)) 8.0)) (`{V}Conv_VectorToRotator` (`self.Speed`)) false true)
         {effect("Blast", "spot")}
+        {sound("arrow_hit", "spot", .9, (.95, 1.08))}
         (if (`KismetSystemLibrary.IsValid` foe)
           (`{FOE}.Hurt` foe 24.0 here 420.0)
           (bind her (cast `{HER}` (`GameplayStatics.GetPlayerCharacter` 0) :!pure true))
@@ -392,7 +412,8 @@ CRESCENT = f'''
 (event `self.ReceiveBeginPlay`
   (bind flat (`{V}Vector_Normal2D` (`self.GetActorForwardVector`)))
   (set `self.Speed` (* flat 1750.0))
-  (`self.K2_SetActorRotation` (`{V}MakeRotator` 12.0 0.0 0.0) false))
+  (`self.K2_SetActorRotation` (`{V}MakeRotator` 12.0 0.0 0.0) false)
+  {SPIN})
 
 (event `self.ReceiveTick`
   (params (DeltaSeconds))
@@ -413,9 +434,11 @@ CRESCENT = f'''
       (if (and (not (`{FOE}.Dead` foe)) (< (`{V}VSizeXY` way) (select `bool` (`{FOE}.Boss` foe) :`true` 165.0 :`false` 115.0)))
         (set `self.Again` 0.16)
         (`{FOE}.Hurt` foe 13.0 here 150.0)
+        {sound("hit", "here", .8, (1.05, 1.25))}
         {effect("Hit", "(+ here (* way 0.4))")})))
   (if (and (`self.Back`) (or (< (`{V}VSize` home) 110.0) (> (`self.Age`) 3.5)))
     (set `{HER}.BladeOut` her false)
+    {sound("blade_catch", "here", .7, (.97, 1.05))}
     (`self.K2_DestroyActor`)))
 '''
 

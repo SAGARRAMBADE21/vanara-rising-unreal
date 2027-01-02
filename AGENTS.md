@@ -33,7 +33,7 @@ These are decisions. Do not change them without asking.
 - The player is the elf since 31 December (`figure/elf_play.py`; `plain` brings Unreal's plain figure back). Her hair, wreath and dress stay as they are. Do not build other characters unless asked. `figure/hanuman/` and `figure/characters/` are stopped trials.
 - The mouse goes around her, so that she can be seen from the front; she turns to where she walks.
 - No animals or other creatures unless asked. Asked for on 31 December: the unicorn from the owner's file, on which the elf travels. Asked for on 2 January: the two monsters from the owner's files, a ghoul and an undead; they fight in the battle test and nowhere else so far.
-- The battle (asked for on 2 January) is a beta in a level of its own, `/Game/Battle/Arena`, a copy of a small piece of the boulder land: the princess in war mode against several ghouls and the undead as boss. It stays separate: nothing of it goes into the valley or into the player of the game without the owner's word.
+- The battle (asked for on 2 January) is a beta in a level of its own, `/Game/Battle/Arena`, a copy of a small piece of the boulder land: the princess in war mode against several ghouls and the undead as boss. It stays separate: nothing of it goes into the valley or into the player of the game without the owner's word. Its sounds are set aside (`SOUNDS` in `battle/make.py`).
 - Never change the land of the valley (`Land` in the level `Valley`). New land joins it from outside, as the valley mouth does (`mouth/`), and new things get names, folders and copies of their own.
 - Before building new land: research, a blueprint, scanned assets, then one small spot. Wait for the owner's yes before going on. `Corner` was such a spot; the owner liked it on 31 December and wanted it in the valley.
 - Nothing is copied from the trailer that gave the idea: no footage, images or music.
@@ -45,6 +45,7 @@ These are decisions. Do not change them without asking.
 - Nothing hangs in the air, no tree stands in the water, nobody walks through a trunk, small plants bend when the figure touches them, no jumping out of deep water.
 - No helper lines or frames in the picture, in the editor view too.
 - Show the owner a picture from the running game after every step.
+- Speed is never bought with the look: no coarser picture, light, shadow, clouds, grass or trees (2 January). Only what nobody can see may be saved: work done behind the black picture, one thing after the other instead of all at once, things that are never seen.
 
 **Writing to the owner:** short, simple English. Say plainly what does not work.
 
@@ -79,6 +80,9 @@ These are decisions. Do not change them without asking.
 | Bending plants | `python check/bend.py` | right picture: plants lean away from the feet |
 | What grows on the forest floor | `python check/plants.py 2972,2720,120 3048,2776,40` (points on the map, direction to look in) | several kinds in clumps, no kind everywhere, no bare ground |
 | The battle | `python check/battle.py speed look` (the arena must be open) | monsters come, bars fall, no grey squares; look at `Saved/check/battle_look.jpg` |
+| Her hands in the battle | `python check/arms.py`; `python check/battle.py hands walk fall` | no bone turns more than about 75 degrees from one picture to the next (the quick left arm in the dash is the most); the handle lies in the fist, no wrist looks broken: `Saved/check/battle_hands.jpg` |
+| Jerks in the fight | `python check/jerk.py` | no picture longer than about 45 ms |
+| The battle alone | close the editor, `python check/battle_alone.py` (real keys, takes the screen for a minute: say so before) | about 43 pictures a second in full screen, no long pictures |
 | Skin of the monsters | `python check/monster.py Undead Smash:.42 Roar:.5`, the same with `Ghoul Claw:.3 Scream:.5` (movement and part of its time) | Ghoul 0; Undead Smash not above 155, the others below 10 stretched triangles |
 | The skies | `python check/skies.py` | look at the pictures in `Saved/check/` |
 | The menu | `python check/menu.py hand` (real clicks and the key P), then `pause`, `again`, `keep`, `round`, `chance`, `level` | the printed state follows each press; no other window of the editor lies over the game |

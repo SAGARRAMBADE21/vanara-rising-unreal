@@ -7,7 +7,7 @@ import json
 import sys
 import urllib.request
 
-URL = "http://localhost:8000/mcp"
+URL = "http://127.0.0.1:8000/mcp"                       # not "localhost": that tries another way first and loses two seconds with every call
 PYTHON = "editor_toolset.toolsets.python_scripting.PythonScriptingTools/execute_python"
 session = None
 
