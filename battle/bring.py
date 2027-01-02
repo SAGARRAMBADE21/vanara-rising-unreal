@@ -40,6 +40,12 @@ def bring(name, folder, moving):
     return find()
 
 
+def join(source, pin, goal, name=None):
+    """Connects two nodes, or a node with the material. Unreal only answers False when a connector has another name; here that is an error."""
+    if not (edit.connect_material_property(source, pin, goal) if name is None else edit.connect_material_expressions(source, pin, goal, name)):
+        raise RuntimeError(f"no connection from {source.get_name()} {pin!r} to {goal} {name or ''}")
+
+
 def material(name, code, inputs=(), blend=None, unlit=False, sides=False, opacity=False, pictures=(), skin=True):
     """A material whose look is a few lines of HLSL. code returns float4: colour and roughness, or colour and how much is there.
     inputs: numbers and colours that can be changed from outside. A lit material also gets Flash (light) and Gone (0-1, it crumbles)."""
@@ -78,32 +84,32 @@ def material(name, code, inputs=(), blend=None, unlit=False, sides=False, opacit
             feed("Alpha", nodes[-1][1], "A")
     own.set_editor_properties(dict(code=code, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT4, inputs=rows, description=name))
     for label, node, pin in nodes:
-        edit.connect_material_expressions(node, pin, own, label)
+        join(node, pin, own, label)
 
     def part(source, **channels):
         node = edit.create_material_expression(m, unreal.MaterialExpressionComponentMask, -200, 100 * len(channels))
         node.set_editor_properties({c: c in channels for c in "rgba"})
-        edit.connect_material_expressions(source, "", node, "")
+        join(source, "", node, "")
         return node
 
     def seen(source):
         """Light of its own must keep up with a sun as bright as in nature: 1 is white in the finished picture, whatever the exposure."""
         node = edit.create_material_expression(m, unreal.MaterialExpressionEyeAdaptationInverse, 300, 900)
-        edit.connect_material_expressions(source, "", node, "LightValue")
-        edit.connect_material_property(node, "", P.MP_EMISSIVE_COLOR)
+        join(source, "", node, "LightValueInput")
+        join(node, "", P.MP_EMISSIVE_COLOR)
     colour, rest = part(own, r=1, g=1, b=1), part(own, a=1)
     if unlit:
         seen(colour)
-        edit.connect_material_property(rest, "", P.MP_OPACITY)
+        join(rest, "", P.MP_OPACITY)
     else:
-        edit.connect_material_property(colour, "", P.MP_BASE_COLOR)
+        join(colour, "", P.MP_BASE_COLOR)
         split = edit.create_material_expression(m, unreal.MaterialExpressionCustom, 0, 300)                                 # a roughness above 1 is metal
         row = unreal.CustomInput()
         row.set_editor_property("input_name", "R")
         split.set_editor_properties(dict(code="return float2(R > 1 ? R - 1 : R, R > 1 ? 1 : 0);", output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT2, inputs=[row]))
-        edit.connect_material_expressions(rest, "", split, "R")
+        join(rest, "", split, "R")
         for channel, goal in (("r", P.MP_ROUGHNESS), ("g", P.MP_METALLIC)):
-            edit.connect_material_property(part(split, **{channel: 1}), "", goal)
+            join(part(split, **{channel: 1}), "", goal)
         glow = edit.create_material_expression(m, unreal.MaterialExpressionCustom, 0, 600)
         named = []
         for label, value in (("Flash", (0., 0., 0., 0.)), ("Gone", 0.0), ("Edge", (.25, 1.6, .35, 1.))):
@@ -121,10 +127,10 @@ def material(name, code, inputs=(), blend=None, unlit=False, sides=False, opacit
         glow.set_editor_properties(dict(code=crumble + "float d = n * 1.06 - Gone; return float4(Flash.rgb + (Gone > .001 ? Edge.rgb * 5 * saturate(1 - d * 26) * saturate(d * 400 + 1) : 0), d > 0 || Gone < .001 ? 1 : 0);",
                                         output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT4, inputs=rows))
         for label, node, pin in named:
-            edit.connect_material_expressions(node, pin, glow, label)
+            join(node, pin, glow, label)
         seen(part(glow, r=1, g=1, b=1))
         if opacity:
-            edit.connect_material_property(part(glow, a=1), "", P.MP_OPACITY_MASK)
+            join(part(glow, a=1), "", P.MP_OPACITY_MASK)
     edit.recompile_material(m)
     store.save_loaded_asset(m, only_if_is_dirty=False)
     if not edit.get_statistics(m).num_pixel_shader_instructions:                                                  # Unreal says nothing when the lines are wrong

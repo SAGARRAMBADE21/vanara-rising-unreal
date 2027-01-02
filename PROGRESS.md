@@ -46,12 +46,13 @@ Asked for on 2 January: war-mode princess against the undead as boss and several
 | Part | State |
 | --- | --- |
 | War-mode princess (`figure/war_bones.py`) | the owner's "elven warrior" with the princess's face, painted in the princess's colours; 682,890 triangles, 99 bones. Walks, runs, jumps with Unreal's movements |
-| Her fighting movements (`figure/war_moves.py`) | stance, three strokes, bow, throw, dash, hurt: seen outside Unreal; in the game so far only the stance |
+| Her fighting movements (`figure/war_moves.py`) | stance, three strokes, bow, throw, dash, hurt: seen outside Unreal; in the game so far the stance and the strokes |
 | Sword | cut out of the owner's "forest warrior princess"; the part of the handle inside her fist is new. The blue sword was dropped at the owner's wish. The thrown blade still comes from that file |
 | Arena (`battle/arena.py`) | works |
-| Ghouls | come, strike, take life from her; "She fell" and the bars work (`check/battle.py look`) |
-| Boss, sword, bow, blade, dash, victory | written and compiled, **not tested in the game yet** |
-| Effects (`battle/effects.py`) | being built |
+| Ghouls | wake each other, strike, step back and circle her; "She fell" and the bars work (`check/battle.py look`) |
+| Sword | all three strokes land, 16, 16 and 30 life each (`check/battle.py sword`) |
+| Bow, thrown blade, dash, the boss's own strokes, victory, the key R, `battle.cmd` | written and compiled, **not tested in the game yet** |
+| Effects (`battle/effects.py`) | all nine are built. **At the moment all figures glow white in Unreal:** the node that ties light to the exposure had no input. Corrected in `battle/bring.py`, which must run once more; the result was not seen yet |
 | Speed | in the editor, on battery (graphics chip at 547 MHz): 15 pictures a second, 17 without monsters, so the figures cost little. Not measured on mains |
 
 ## Also in work: two monsters
@@ -66,7 +67,7 @@ The owner's files `ghoul monster` and `undead monster`, asked for on 2 January. 
 
 ## Next steps
 
-00. The battle: test sword, bow, thrown blade, dash, boss, victory and restart in the running game; measure the speed on mains power.
+00. The battle: `sh unreal/start.sh /Game/Battle/Arena`, `python unreal/call.py battle/bring.py`, `python battle/foes.py`, `python battle/princess.py`, look at `python check/battle.py sword`; then test bow, thrown blade, dash, boss, victory and restart in the running game; measure the speed on mains power.
 
 0. Ride through water and over slopes, jump with the unicorn, pause while riding, measure the speed with it. No order at Tripo Studio without a yes that names the price.
 
