@@ -1,7 +1,7 @@
 """The movements of the two monsters (runs from outside, a few seconds): python figure/monster_moves.py -> Saved/monsters/<name>.json, for figure/monster.py
 
 Ghoul: crouches and twitches, creeps, runs low over the ground, claws twice, screams. Undead: breathes, trudges, charges,
-smashes down with both fists, roars. Every movement starts from the pose of the sculpture. The feet follow drawn paths,
+smashes down with both fists, sweeps with one arm, roars. Both are hit and fall. Every movement starts from the pose of the sculpture. The feet follow drawn paths,
 hips and knees are computed. Centimetres, x to its left, y forward, z up; angles in degrees."""
 import json
 import sys
@@ -173,6 +173,43 @@ def act(b, seconds, pose):
     return np.array(out), worst
 
 
+def hurt(b, feet, high, knee, out):
+    """A blow throws the trunk back and round, then it catches itself."""
+    hit = path((0, 0), (.22, 1), (.45, .7), (1, 0))
+
+    def pose(t):
+        u = float(hit(t))
+        trunk(b, b.rest["pelvis"] * [1, 1, 0] + [0, -.05 * b.m["tall"] * u, (high - .02 * u) * b.m["tall"]], lean=-9 * u, roll=5 * u, chest=-16 * u, twist=20 * u, neck=-6 * u, look=12 * u, tilt=10 * u, jaw=2 + 14 * u)
+        miss = stand(b, feet, knee, out)
+        b.arm("l", -12 * u, 22 * u, bend=18 * u, fist=-12 * u)
+        b.arm("r", 16 * u, 16 * u, bend=24 * u, fist=-12 * u)
+        b.cloth(6 * u)
+        b.chains(t * 2, 18 * u)
+        return miss
+    return act(b, .5, pose)
+
+
+def fall(b, feet, high, knee, seconds, flat, far):
+    """Its knees give way, it kneels, tips over and lies on its front. flat: how high the hips lie then; far: how far they get forward."""
+    tall = b.m["tall"]
+    sink, tip, front = path((0, high), (.10, high + .01), (.36, .30), (.44, .285), (.70, flat + .01), (.76, flat + .022), (.83, flat), (1, flat)), path((0, 0), (.10, -14), (.36, 8), (.46, 14), (.70, 84), (.76, 79), (.83, 85), (1, 85)), path((0, 0), (.36, .02), (.46, .05), (.70, far), (1, far))
+
+    def pose(t):
+        down, over = step(t, .10, .38), step(t, .44, .72)
+        trunk(b, b.rest["pelvis"] * [1, 1, 0] + [0, float(front(t)) * tall, float(sink(t)) * tall], lean=float(tip(t)), roll=6 * over, chest=-10 * step(t, 0, .1) * (1 - down) + 22 * down * (1 - over) - 26 * over, neck=-24 * down * (1 - over) + 10 * over, look=38 * over, jaw=4 + 20 * (1 - over) * step(t, 0, .1) + 8 * over)
+        miss = 0
+        for s in "lr":
+            side = 1 if s == "l" else -1
+            y = feet[s][1] * (1 - down) - .16 * tall * down * (1 - over) + (float(front(t)) - .60) * tall * over             # lying: legs stretched
+            b.leg(s, [side * feet[s][0] * (1 - .25 * down), b.rest["pelvis"][1] + y, -.075 * tall * over], -58 * down - 98 * over, 10, knee)                  # the feet lie on their backs
+        b.arm("l", 10 * down * (1 - over) + 58 * over, 52 * over, bend=14 * down - 22 * over, fist=-10 * down)
+        b.arm("r", 6 * down * (1 - over) + 46 * over, 50 * over, bend=10 * down + 12 * over, fist=-10 * down)
+        b.cloth(-60 * over, legs=40 * down * (1 - over))
+        b.chains(t * 2, 26 * np.sin(np.pi * np.clip(t / .85, 0, 1)))
+        return miss
+    return act(b, seconds, pose)
+
+
 def ghoul():
     b = Body(MONSTERS["Ghoul"])
     t_, mid = 168.0, b.rest["pelvis"]
@@ -223,7 +260,7 @@ def ghoul():
         b.cloth(8 * u + 4 * d, 0, legs=10 * d)
         b.chains(t * 3, 12 * shake)
         return miss
-    return dict(Idle=act(b, 5.0, idle), Creep=gait(b, creep), Run=gait(b, run), Claw=act(b, 1.6, claw), Scream=act(b, 2.6, scream)), dict(Idle=0, Creep=creep["speed"], Run=run["speed"], Claw=0, Scream=0)
+    return dict(Idle=act(b, 5.0, idle), Creep=gait(b, creep), Run=gait(b, run), Claw=act(b, 1.6, claw), Scream=act(b, 2.6, scream), Hurt=hurt(b, feet, .545, .3, 12), Death=fall(b, feet, .545, .3, 1.9, .085, .30)), dict(Idle=0, Creep=creep["speed"], Run=run["speed"], Claw=0, Scream=0, Hurt=0, Death=0)
 
 
 def undead():
@@ -256,6 +293,18 @@ def undead():
         b.cloth(c * .35, 0, legs=14 * step(t, .5, .62) * (1 - step(t, .76, 1)))
         b.chains(t * 2, 10 + 30 * np.exp(-((t - .6) / .12) ** 2))
         return miss
+    # the sweep: the right arm swings wide across the front, the whole trunk turns with it
+    swing, reach_ = path((0, 0), (.30, -46), (.38, -48), (.56, 48), (.70, 52), (1, 0)), path((0, 0), (.30, 1), (.60, 1), (1, 0))
+
+    def sweep(t):
+        w, u = float(swing(t)), float(reach_(t))
+        trunk(b, [mid[0], mid[1] + 8 * step(t, .38, .56) * (1 - step(t, .75, 1)), (.545 - .045 * u) * t_], lean=8 * u, roll=-4 * u, yaw=w * .35, chest=10 * u, twist=w, neck=8 * u, jaw=3 + 24 * u)
+        miss = stand(b, feet, .45, 18)
+        b.arm("r", 40 * u + w * .5, 48 * u - max(w, 0) * .55, bend=22 * u, wrist=-8 * u)
+        b.arm("l", -16 * u, 26 * u, bend=26 * u)
+        b.cloth(4 * u, -w * .12, legs=10 * u)
+        b.chains(t * 2, 34 * u)
+        return miss
     up = path((0, 0), (.18, -1.0), (.36, 1), (.76, 1), (1, 0))
 
     def roar(t):
@@ -267,7 +316,7 @@ def undead():
         b.cloth(-4 * u)
         b.chains(t * 3, 14 * shake)
         return miss
-    return dict(Idle=act(b, 5.0, idle), Trudge=gait(b, trudge), Charge=gait(b, charge), Smash=act(b, 2.4, smash), Roar=act(b, 3.2, roar)), dict(Idle=0, Trudge=trudge["speed"], Charge=charge["speed"], Smash=0, Roar=0)
+    return dict(Idle=act(b, 5.0, idle), Trudge=gait(b, trudge), Charge=gait(b, charge), Smash=act(b, 2.4, smash), Roar=act(b, 3.2, roar), Sweep=act(b, 1.9, sweep), Hurt=hurt(b, feet, .545, .3, 18), Death=fall(b, feet, .545, .35, 3.2, .115, .28)), dict(Idle=0, Trudge=trudge["speed"], Charge=charge["speed"], Smash=0, Roar=0, Sweep=0, Hurt=0, Death=0)
 
 
 def make():

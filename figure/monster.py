@@ -1,6 +1,6 @@
 """Brings the two monsters with skeletons and movements into Unreal, on the figures' stage (run inside the Unreal editor).
 
-    python unreal/call.py figure/bridge.py      first: opens the stage /Game/Tripo/Stage
+    python unreal/call.py figure/bridge.py      first, to see them: opens the stage /Game/Tripo/Stage
     python unreal/call.py figure/monster.py     again after every change; a model is only read again when its file has changed
 
 Reads ../sources/monsters/<name>_bones.glb (figure/monster_bones.py) and Saved/monsters/<name>.json (figure/monster_moves.py).
@@ -93,9 +93,10 @@ def movement(folder, name, mesh, data, rows):
 
 def main():
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
-    if levels.is_in_play_in_editor() or not world or not world.get_path_name().startswith(STAGE):
-        return "nothing was changed: open the stage first (figure/bridge.py)"
-    for actor in actors.get_all_level_actors():
+    if levels.is_in_play_in_editor() or not world:
+        return "nothing was changed: the game is running"
+    on_stage = world.get_path_name().startswith(STAGE)                                     # in another level only the models and movements are renewed
+    for actor in actors.get_all_level_actors() if on_stage else []:
         if actor.get_actor_label().startswith("Monster"):
             actors.destroy_actor(actor)
     told = {}
@@ -112,14 +113,15 @@ def main():
         data = json.load(open(os.path.join(ROOT, f"Saved/monsters/{name}.json")))
         made = {n: movement(folder, n, mesh, data, rows) for n, rows in data["moves"].items()}
         store.save_directory(folder, only_if_is_dirty=False, recursive=True)
-        for i, (move, second) in enumerate(shown):
+        for i, (move, second) in enumerate(shown if on_stage else []):
             figure = actors.spawn_actor_from_object(mesh, unreal.Vector(-700 + 350 * i, -350 - 400 * row, 0))
             figure.set_actor_label(f"Monster {name} {move}")
             body = figure.skeletal_mesh_component
             body.set_update_animation_in_editor(True)
             body.override_animation_data(made[move], True, False, second, 1.0)
         told[name] = [a.split("/")[-1].split(".")[0] for a in store.list_assets(folder)] + [str(mesh.get_bounds().box_extent).split(")")[-1]]
-    levels.save_current_level()
+    if on_stage:
+        levels.save_current_level()
     return told
 
 

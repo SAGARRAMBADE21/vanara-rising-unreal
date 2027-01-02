@@ -39,19 +39,34 @@ The owner chose one elf (green dress, long train), a face from a bust of their o
 | Unicorn (`figure/unicorn_shape.py`, `unicorn_bones.py`, `unicorn_moves.py`, `unicorn.py`) | in the game: the owner's file with all 2,566,144 triangles, 33 bones; stands, walks, trots and gallops by its speed |
 | Riding (`unreal/ride.py`, `figure/ride.py`, `figure/ride_fit.py`) | works, tested with `python check/ride.py`: it appears near her at the start and walks up to her; E mounts, E dismounts, from more than 4.8 m away E calls it; up to 11 m/s. Her skirt is fitted to its back. Not tested: riding through deep water, jumping, slopes, the pause |
 
-## Also in work: two monsters
+## Also in work: the battle (beta)
 
-The owner's files `ghoul monster` and `undead monster`, asked for on 2 January. They stand on the stage `/Game/Tripo/Stage`, not in the game.
+Asked for on 2 January: war-mode princess against the undead as boss and several ghouls, on a small separate piece of land, with effects for the weapons. The valley is not touched.
 
 | Part | State |
 | --- | --- |
-| Ghoul | 998,424 triangles, 34 bones; stands, creeps (1.25 m/s), runs (5.2 m/s), claws, screams. No stretched skin in seven poses (`check/monster.py`) |
-| Undead | 2,260,171 triangles, 34 bones; stands, trudges (1.15 m/s), charges (3.9 m/s), smashes with both fists, roars. Its colours are painted by us (`../sources/monsters/paint`, not in git). 155 triangles at the armpits stretch when both fists are up |
-| Not done | no behaviour, no place in the game, speed with them not measured. Eyes and single fingers have no bones |
+| War-mode princess (`figure/war_bones.py`) | the owner's "elven warrior" with the princess's face, painted in the princess's colours; 682,890 triangles, 99 bones. Walks, runs, jumps with Unreal's movements |
+| Her fighting movements (`figure/war_moves.py`) | stance, three strokes, bow, throw, dash, hurt: seen outside Unreal; in the game so far only the stance |
+| Sword | cut out of the owner's "forest warrior princess"; the part of the handle inside her fist is new. The blue sword was dropped at the owner's wish. The thrown blade still comes from that file |
+| Arena (`battle/arena.py`) | works |
+| Ghouls | come, strike, take life from her; "She fell" and the bars work (`check/battle.py look`) |
+| Boss, sword, bow, blade, dash, victory | written and compiled, **not tested in the game yet** |
+| Effects (`battle/effects.py`) | being built |
+| Speed | in the editor, on battery (graphics chip at 547 MHz): 15 pictures a second, 17 without monsters, so the figures cost little. Not measured on mains |
+
+## Also in work: two monsters
+
+The owner's files `ghoul monster` and `undead monster`, asked for on 2 January. They stand on the stage `/Game/Tripo/Stage` and fight in the battle, not in the game.
+
+| Part | State |
+| --- | --- |
+| Ghoul | 220,000 of 998,424 triangles (at most 0.8 mm off), 34 bones; stands, creeps (1.25 m/s), runs (5.2 m/s), claws, screams. No stretched skin in seven poses (`check/monster.py`) |
+| Undead | 420,000 of 2,260,171 triangles (at most 1.8 mm off), 34 bones; stands, trudges (1.15 m/s), charges (3.9 m/s), smashes with both fists, roars. Its colours are painted by us (`../sources/monsters/paint`, not in git). 155 triangles at the armpits stretch when both fists are up |
+| Not done | eyes and single fingers have no bones |
 
 ## Next steps
 
-00. The monsters: wait for the owner's word on what they do in the game (stand guard, roam, chase the elf) and where.
+00. The battle: test sword, bow, thrown blade, dash, boss, victory and restart in the running game; measure the speed on mains power.
 
 0. Ride through water and over slopes, jump with the unicorn, pause while riding, measure the speed with it. No order at Tripo Studio without a yes that names the price.
 

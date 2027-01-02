@@ -1,12 +1,12 @@
 """Gives the owner's two monsters their skeletons (runs from outside, about a minute each).
 
-    python figure/monster_bones.py [Ghoul] [Undead]    -> ../sources/monsters/<name>_bones.glb, then figure/monster.py brings them into Unreal
+    python figure/monster_bones.py [Ghoul] [Undead] [full]    -> ../sources/monsters/<name>_bones.glb, then figure/monster.py brings them into Unreal
 
 Reads (none of it in git):
   ../sources/monsters/ghoul.glb, undead.glb     the owner's sculptures, one piece each
   ../sources/monsters/undead_colour.npz         colours for the points of the undead, which came without any, and what is chain or
                                                 cloth; painted by the scripts in ../sources/monsters/paint
-The surface stays as it is, with every triangle. Skeletons: figure/monster_shape.py, movements: figure/monster_moves.py."""
+The surface stays as it is; figure/lighter.py takes away the triangles that nobody can see. Skeletons: figure/monster_shape.py, movements: figure/monster_moves.py."""
 import json
 import struct
 import sys
@@ -18,8 +18,10 @@ from scipy.sparse.csgraph import connected_components
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from elf_bones import place, write
+from lighter import lighter
 from monster_shape import MONSTERS, NAMES, PARENT, joints, weights
 
+MOST = {"Ghoul": 220000, "Undead": 420000}                                          # triangles in the game; "full" as an argument keeps all
 SOURCE = Path(__file__).resolve().parents[2] / "sources/monsters"
 
 
@@ -89,10 +91,14 @@ def main():
         if paint is not None:                                                     # Unreal drops colours of points under Nanite, but not picture places: red, green; blue, roughness
             uv = keep(paint["colour"].astype("f4") / 255)
         print(f"{name}: {(~stays).sum()} triangles held parts together that move apart, {len(new)} spots closed")
-        np.savez(SOURCE / f"{name.lower()}_share.npz", share=share.astype("f2"))              # for a look without Unreal
         at, _ = joints(m)
         rest = np.array([place(np.eye(3), q * m["tall"]) for q in at])
-        write(SOURCE / f"{name.lower()}_bones.glb", [(name, None if picture is None else (picture, None, None), (turned(points) - shift) * m["tall"], turned(normals), uv, faces, share)], rest, NAMES, PARENT)
+        places, ways = (turned(points) - shift) * m["tall"], turned(normals)
+        np.savez(SOURCE / f"{name.lower()}_share.npz", share=share.astype("f2"))              # for a look without Unreal
+        if "full" not in sys.argv:
+            used, faces = np.unique(lighter(places, ways, uv, faces, MOST[name]), return_inverse=True)
+            faces, places, ways, uv, share = faces.reshape(-1, 3), places[used], ways[used], uv[used], share[used]
+        write(SOURCE / f"{name.lower()}_bones.glb", [(name, None if picture is None else (picture, None, None), places, ways, uv, faces, share)], rest, NAMES, PARENT)
         print(f"{name}: {len(NAMES)} bones, {len(faces)} triangles, {m['tall']:.0f} cm tall")
 
 

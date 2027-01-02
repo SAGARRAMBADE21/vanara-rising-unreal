@@ -5,12 +5,13 @@ Last checked against the code and the running game on 31 December 2026.
 
 ## Overview
 
-**Vanara Rising** is an exploration game in Unreal Engine 5.9 for Windows, set in the land of the Kishkindha Kand, the part of the Ramayana about the monkey people (Vanara). The player walks and swims through nature in third person. There are no quests, enemies, points, characters or sounds so far.
+**Vanara Rising** is an exploration game in Unreal Engine 5.9 for Windows, set in the land of the Kishkindha Kand, the part of the Ramayana about the monkey people (Vanara). The player walks and swims through nature in third person. There are no quests, points or sounds so far. Enemies exist only in the battle test, a level of its own.
 
 | Level | What it is | State |
 | --- | --- | --- |
 | `/Game/Maps/Valley` | forest valley, 4 x 4 km, with a river, a lake, a waterfall of 415 m and snowy peaks. Since 31 December the **valley mouth** joins it in the east: the boulder land of `Corner`, 0.9 x 1 km, walkable for 590 x 400 m. Opens at start | the valley's own land is finished and must not be changed |
 | `/Game/Maps/Corner` | the same boulder spot alone, as it was first built and approved | kept as the source of the valley mouth; not part of the game's way |
+| `/Game/Battle/Arena` | **the battle, a beta**: 43 m wide ring in a copy of `Corner` at (66, 146), trees only within 210 m. Start it with `battle.cmd` or open the level and press Play | works, see `PROGRESS.md` |
 
 An older version made with Godot lives in its own repo, `vanara-rising`. Nothing here uses it.
 
@@ -42,14 +43,15 @@ measured heights, scans ──> Python scripts ──> small data files (JSON, P
 | `corner/` | the boulder spot: land, fallen rocks, plants, bending |
 | `mouth/` | joins the spot to the valley's east edge: the land between, more boulders and plants, river, backdrop with a hole |
 | `sky/` | the five skies |
+| `battle/` | the battle test, in this order: `trails.py` (outside), `bring.py` (inside), `effects.py names`, `stubs.py`, `foes.py`, `princess.py`, `rules.py` (outside), `arena.py` (inside), `effects.py` (outside, ten minutes). `make.py` holds helpers |
 | `check/` | tests in the running game |
-| `figure/` | `swim.py` makes the swimming strokes. `elf_poses.py`, `elf_bones.py`, `elf.py`, `elf_look.py` (in this order) give the elf her skeleton, face and neck, bring her into Unreal and take pictures; `bridge.py` opens her stage; `elf_play.py` makes her the player, or the plain figure again. The unicorn: `unicorn_bones.py`, `unicorn_moves.py`, `ride_fit.py`, `ride.py`, then `unicorn.py` in Unreal, `unicorn_look.py` for pictures; `unicorn_shape.py` holds its bones. The monsters: `monster_bones.py`, `monster_moves.py`, then `monster.py` in Unreal and `monster_look.py` for pictures; `monster_shape.py` holds their joints and says which point hangs on which bone. `hanuman/` and `characters/` are stopped trials, not used |
+| `figure/` | `swim.py` makes the swimming strokes. `elf_poses.py`, `elf_bones.py`, `elf.py`, `elf_look.py` (in this order) give the elf her skeleton, face and neck, bring her into Unreal and take pictures; `bridge.py` opens her stage; `elf_play.py` makes her the player, or the plain figure again. The unicorn: `unicorn_bones.py`, `unicorn_moves.py`, `ride_fit.py`, `ride.py`, then `unicorn.py` in Unreal, `unicorn_look.py` for pictures; `unicorn_shape.py` holds its bones. The monsters: `monster_bones.py`, `monster_moves.py`, then `monster.py` in Unreal and `monster_look.py` for pictures; `monster_shape.py` holds their joints and says which point hangs on which bone. The princess in war mode: `war_arms.py` (sword, bow, arrow, thrown blade), `war_bones.py`, `war_moves.py`; `lighter.py` takes away triangles that nobody can see. `hanuman/` and `characters/` are stopped trials, not used |
 | `review/` | plan, blueprint, list of asset sources, pictures |
 | `Config/` | project settings: graphics memory limits, start level, default quality |
 | `Content/` (not in git, 5.3 GB) | Unreal assets, see below |
 | `Saved/` (not in git) | Unreal's logs, screenshots and saves, and the scripts' intermediate files |
 
-In `Content/`, made by our scripts: `Maps`, `__ExternalActors__` (the actors of `Valley`), `Ground`, `Far`, `Water`, `Snow`, `Physics`, `Swim`, `Corner`, `Mouth`, `Sky`, `Elf`, `Unicorn`, `Monsters`. Bought or free packs: `Megaplant_Library`, `PN_*`, `Fab`, `Scans`. From Unreal's template: `Characters`, `Input`, `ThirdPerson`.
+In `Content/`, made by our scripts: `Maps`, `__ExternalActors__` (the actors of `Valley`), `Ground`, `Far`, `Water`, `Snow`, `Physics`, `Swim`, `Corner`, `Mouth`, `Sky`, `Elf`, `Unicorn`, `Monsters`, `Battle`. Bought or free packs: `Megaplant_Library`, `PN_*`, `Fab`, `Scans`. From Unreal's template: `Characters`, `Input`, `ThirdPerson`.
 
 Outside this folder, beside it: `../sources` (scans and measured maps, 4.7 GB) and `../tools` (Blender). `ground/`, `plants/` and `corner/land.py` read from `../sources`.
 
@@ -67,7 +69,8 @@ Outside this folder, beside it: `../sources` (scans and measured maps, 4.7 GB) a
 - **Controls:** W A S D or arrow keys to move, mouse to look, space to jump. Gamepad: left stick, right stick, lower face button. P opens and closes the menu during the game; Esc too, but not in the editor, where it ends the game.
 - **Walking:** 5.5 m/s, slower in water up to the chest (`unreal/figure.py`, `unreal/swim.py`). Trunks are solid: unseen cylinders placed along the measured stems. Unseen walls stand at the edges (`unreal/walk.py`).
 - **Her skirt:** `/Game/Elf/ABP_Skirt` runs after every movement of hers (post process of her mesh) and lifts the eight strips behind her legs (`unreal/skirt.py`). On the unicorn it rests, there the seat holds the fitted cloth. In the editor it stands still, because Unreal runs it only in a game.
-- **The monsters** (`/Game/Monsters`, not in the game yet): 34 bones each. The sculptures are one piece, so arms grown onto ribs or thighs, chains and cloth are cut apart and closed in `figure/monster_shape.py`. The undead came without colours; they were painted point by point and lie in its two sets of picture places (red, green; blue, roughness), because Unreal drops colours of points when a figure uses Nanite.
+- **The battle** (`/Game/Battle`): `BP_Princess` is the player (left mouse: three sword strokes, right mouse: bow, Q: thrown blade, Shift: dash, R: again), `BP_Foe` holds the logic of all enemies, `BP_Ghoul` and `BP_Boss` are the same with other numbers, `BP_BattleMode` counts and calls, `BP_BattleHands` holds keys and bars (`Hud`). All waiting is counted in the tick. The light trail of a stroke is a surface computed from the real path of the blade. The sky is set to sunset only there; the saved choice stays.
+- **The monsters** (`/Game/Monsters`, only in the battle): 34 bones each. The sculptures are one piece, so arms grown onto ribs or thighs, chains and cloth are cut apart and closed in `figure/monster_shape.py`. The undead came without colours; they were painted point by point and lie in its two sets of picture places (red, green; blue, roughness), because Unreal drops colours of points when a figure uses Nanite.
 - **Riding:** E mounts and dismounts the unicorn or calls it (`unreal/ride.py`). The player stays the same blueprint: the unicorn is a second mesh in it, `Unicorn`, and the elf hangs on its bone `saddle`; the one that waits is the actor `/Game/Unicorn/BP_Unicorn`. `Fast`, `Push` and `Turn` hold speed, acceleration and turning. After `unreal/figure.py` or `unreal/swim.py` run `unreal/ride.py` and `unreal/opening.py` again.
 - **Swimming:** begins where the water is about 1.5 m deep. Front crawl when moving, treading water when not, the river carries the figure along. Space does nothing in open water; at a bank the figure pulls itself out (`unreal/swim.py`).
 - **Physics (valley):** 394 loose stones, blocks and branches with real weights, 12 floating logs (`unreal/physics.py`). Their resting places are in `physics/rest.json`.
